@@ -1,4 +1,5 @@
 import type { GameState } from "./types";
+import { GameEngine } from "./engine";
 
 export class GameRenderer {
   private canvas: HTMLCanvasElement;
@@ -98,15 +99,25 @@ export class GameRenderer {
     this.ctx.textBaseline = 'middle';
     this.ctx.fillText('⭐', centerX, centerY);
 
-    // Draw merge counter
+    // Draw merge counter and next merge points
     this.ctx.fillStyle = '#fff';
     this.ctx.font = `bold ${this.cellSize * 0.25}px Arial`;
     this.ctx.textAlign = 'center';
     this.ctx.textBaseline = 'middle';
+
+    // Show progress
     this.ctx.fillText(
       `${state.powerup.mergeCount}/3 merges`,
       centerX,
       centerY - this.cellSize * 0.4
+    );
+
+    // Show next merge points
+    const nextPoints = GameEngine.POWERUP_BASE_POINTS * (state.powerup.mergeCount + 1);
+    this.ctx.fillText(
+      `Next: ${nextPoints}+ pts`,
+      centerX,
+      centerY + this.cellSize * 0.4
     );
 
     // Draw timer
@@ -132,7 +143,7 @@ export class GameRenderer {
     this.ctx.fillText(
       Math.ceil(timeLeft).toString(),
       centerX,
-      centerY + this.cellSize * 0.4
+      centerY + this.cellSize * 0.2
     );
   }
 
