@@ -100,11 +100,9 @@ export class GameEngine {
       this.state.powerup.timeLeft -= deltaTime;
 
       if (this.state.powerup.timeLeft <= 0) {
-        if (this.state.powerup.mergeCount < GameEngine.POWERUP_REQUIRED_MERGES) {
-          this.onPowerupFail?.();
-          this.state.gameOver = true;
-        }
+        // Just deactivate the powerup without game over
         this.state.powerup.active = false;
+        this.onPowerupFail?.();
       }
     }
   }
@@ -152,7 +150,7 @@ export class GameEngine {
   }
 
   moveItem(id: number, x: number, y: number): boolean {
-    if (this.state.gameOver || this.state.won || this.state.moves >= this.state.maxMoves) return false;
+    if (this.state.gameOver || this.state.won) return false;
 
     const item = this.state.items.find(i => i.id === id);
     if (!item) return false;
@@ -181,6 +179,7 @@ export class GameEngine {
           targetItem.level = Math.min(targetItem.level + 1, GameEngine.MAX_LEVEL);
         }
 
+        // Check if powerup is complete immediately after the merge
         if (this.state.powerup.mergeCount >= GameEngine.POWERUP_REQUIRED_MERGES) {
           this.onPowerupSuccess?.();
           this.addBonusCars();
