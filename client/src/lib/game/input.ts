@@ -4,8 +4,10 @@ import type { GameRenderer } from "./renderer";
 export class InputHandler {
   private isDragging = false;
   private draggedItemId: number | null = null;
-  private startX = 0;
-  private startY = 0;
+  private dragStartX = 0;
+  private dragStartY = 0;
+  private lastValidX = 0;
+  private lastValidY = 0;
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -16,48 +18,62 @@ export class InputHandler {
   }
 
   private setupEventListeners() {
-    this.canvas.addEventListener("mousedown", this.handleStart.bind(this));
-    this.canvas.addEventListener("mousemove", this.handleMove.bind(this));
-    this.canvas.addEventListener("mouseup", this.handleEnd.bind(this));
-    
-    this.canvas.addEventListener("touchstart", (e) => {
+    // Mouse events
+    window.addEventListener("mousedown", this.handleStart.bind(this));
+    window.addEventListener("mousemove", this.handleMove.bind(this));
+    window.addEventListener("mouseup", this.handleEnd.bind(this));
+
+    // Touch events
+    window.addEventListener("touchstart", (e) => {
       e.preventDefault();
       const touch = e.touches[0];
       this.handleStart(touch);
-    });
-    
-    this.canvas.addEventListener("touchmove", (e) => {
+    }, { passive: false });
+
+    window.addEventListener("touchmove", (e) => {
       e.preventDefault();
       const touch = e.touches[0];
       this.handleMove(touch);
-    });
-    
-    this.canvas.addEventListener("touchend", (e) => {
+    }, { passive: false });
+
+    window.addEventListener("touchend", (e) => {
       e.preventDefault();
       this.handleEnd();
-    });
+    }, { passive: false });
+
+    // Prevent context menu on long press
+    this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
   private handleStart(e: MouseEvent | Touch) {
+    const rect = this.canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
     const pos = this.renderer.getCellCoordinates(e.clientX, e.clientY);
     const state = this.engine.getState();
     const item = state.items.find(i => i.x === pos.x && i.y === pos.y);
-    
+
     if (item) {
       this.isDragging = true;
       this.draggedItemId = item.id;
-      this.startX = pos.x;
-      this.startY = pos.y;
+      this.dragStartX = x;
+      this.dragStartY = y;
+      this.lastValidX = pos.x;
+      this.lastValidY = pos.y;
     }
   }
 
   private handleMove(e: MouseEvent | Touch) {
-    if (!this.isDragging) return;
-    
+    if (!this.isDragging || this.draggedItemId === null) return;
+
     const pos = this.renderer.getCellCoordinates(e.clientX, e.clientY);
-    if (pos.x !== this.startX || pos.y !== this.startY) {
-      if (this.draggedItemId !== null) {
-        this.engine.moveItem(this.draggedItemId, pos.x, pos.y);
+
+    // Only attempt move if position has changed
+    if (pos.x !== this.lastValidX || pos.y !== this.lastValidY) {
+      if (this.engine.moveItem(this.draggedItemId, pos.x, pos.y)) {
+        this.lastValidX = pos.x;
+        this.lastValidY = pos.y;
       }
     }
   }

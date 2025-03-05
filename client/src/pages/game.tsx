@@ -10,6 +10,7 @@ export default function Game() {
   const engineRef = useRef<GameEngine>();
   const rendererRef = useRef<GameRenderer>();
   const inputHandlerRef = useRef<InputHandler>();
+  const animationFrameRef = useRef<number>();
 
   useEffect(() => {
     if (!canvasRef.current) return;
@@ -24,11 +25,12 @@ export default function Game() {
 
     const animate = () => {
       if (!engineRef.current || !rendererRef.current) return;
-      
+
+      engineRef.current.updateAnimations();
       const state = engineRef.current.getState();
       rendererRef.current.render(state);
       setScore(state.score);
-      requestAnimationFrame(animate);
+      animationFrameRef.current = requestAnimationFrame(animate);
     };
 
     animate();
@@ -40,7 +42,12 @@ export default function Game() {
     };
 
     window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+      }
+    };
   }, []);
 
   return (
@@ -56,7 +63,7 @@ export default function Game() {
           />
         </div>
         <div className="mt-4 text-sm text-center text-muted-foreground">
-          Drag similar numbers to merge them and increase your score!
+          Drag similar cars together to merge and upgrade them! 🚗 + 🚗 = 🚕
         </div>
       </Card>
     </div>

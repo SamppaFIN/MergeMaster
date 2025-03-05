@@ -5,8 +5,8 @@ export class GameRenderer {
   private ctx: CanvasRenderingContext2D;
   private cellSize: number;
   private colors = [
-    "#FFB7B2", "#BAFFC9", "#BAE1FF", "#FFFFBA",
-    "#FFB8E7", "#B4F8C8", "#A0E7E5", "#FFAEBC"
+    "#FFE6E6", "#E6FFE6", "#E6E6FF", "#FFFDE6",
+    "#FFE6F5", "#E6FFF5", "#E6FEFF", "#FFE6E6"
   ];
 
   constructor(canvas: HTMLCanvasElement) {
@@ -49,32 +49,63 @@ export class GameRenderer {
     }
   }
 
+  private drawExplosion(x: number, y: number, progress: number) {
+    const centerX = x + this.cellSize / 2;
+    const centerY = y + this.cellSize / 2;
+    const radius = (this.cellSize / 2) * progress;
+
+    // Draw explosion circles
+    this.ctx.beginPath();
+    this.ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+    this.ctx.fillStyle = `rgba(255, 200, 0, ${1 - progress})`;
+    this.ctx.fill();
+
+    // Draw particles
+    const particles = 8;
+    for (let i = 0; i < particles; i++) {
+      const angle = (i / particles) * Math.PI * 2;
+      const particleX = centerX + Math.cos(angle) * radius;
+      const particleY = centerY + Math.sin(angle) * radius;
+
+      this.ctx.beginPath();
+      this.ctx.arc(particleX, particleY, 4 * (1 - progress), 0, Math.PI * 2);
+      this.ctx.fillStyle = `rgba(255, 100, 0, ${1 - progress})`;
+      this.ctx.fill();
+    }
+  }
+
   private drawItem(item: GameItem) {
     const x = item.x * this.cellSize;
     const y = item.y * this.cellSize;
-    
+
+    // Draw cell background
     this.ctx.fillStyle = this.colors[item.level % this.colors.length];
     this.ctx.fillRect(x + 2, y + 2, this.cellSize - 4, this.cellSize - 4);
-    
-    this.ctx.fillStyle = "#000";
-    this.ctx.font = `${this.cellSize / 3}px Arial`;
+
+    // Draw car emoji
+    this.ctx.font = `${this.cellSize * 0.6}px Arial`;
     this.ctx.textAlign = "center";
     this.ctx.textBaseline = "middle";
     this.ctx.fillText(
-      String(item.level),
+      ['🚗', '🚕', '🚙', '🚌', '🏎️', '🚓', '🚑', '🚒', '🚛'][item.level - 1] || '🚗',
       x + this.cellSize / 2,
       y + this.cellSize / 2
     );
+
+    // Draw merge animation if active
+    if (item.mergeAnimation) {
+      this.drawExplosion(x, y, item.mergeAnimation.progress);
+    }
   }
 
   getCellCoordinates(x: number, y: number): {x: number, y: number} {
     const rect = this.canvas.getBoundingClientRect();
     const scaleX = this.canvas.width / rect.width;
     const scaleY = this.canvas.height / rect.height;
-    
+
     const canvasX = (x - rect.left) * scaleX;
     const canvasY = (y - rect.top) * scaleY;
-    
+
     return {
       x: Math.floor(canvasX / this.cellSize),
       y: Math.floor(canvasY / this.cellSize)

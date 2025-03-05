@@ -3,6 +3,9 @@ export interface GameItem {
   level: number;
   x: number;
   y: number;
+  mergeAnimation?: {
+    progress: number;
+  };
 }
 
 export interface GameState {
@@ -15,6 +18,9 @@ export interface GameState {
 export class GameEngine {
   private state: GameState;
   static readonly GRID_SIZE = 6;
+
+  // Car emojis for different levels
+  static readonly CAR_LEVELS = ['🚗', '🚕', '🚙', '🚌', '🏎️', '🚓', '🚑', '🚒', '🚛'];
 
   constructor() {
     this.state = {
@@ -65,10 +71,13 @@ export class GameEngine {
     const targetItem = this.state.items.find(i => i.x === x && i.y === y);
     if (targetItem) {
       if (targetItem.level === item.level) {
-        // Merge items
+        // Start merge animation
+        targetItem.mergeAnimation = { progress: 0 };
+        // Remove the dragged item
         this.state.items = this.state.items.filter(i => i.id !== item.id);
-        targetItem.level++;
-        this.state.score += targetItem.level * 10;
+        // Upgrade target item's level
+        targetItem.level = Math.min(targetItem.level + 1, GameEngine.CAR_LEVELS.length);
+        this.state.score += targetItem.level * 50; // Increased score reward
         this.addRandomItem();
         return true;
       }
@@ -80,7 +89,22 @@ export class GameEngine {
     return true;
   }
 
+  updateAnimations() {
+    this.state.items.forEach(item => {
+      if (item.mergeAnimation) {
+        item.mergeAnimation.progress += 0.1;
+        if (item.mergeAnimation.progress >= 1) {
+          delete item.mergeAnimation;
+        }
+      }
+    });
+  }
+
   getState(): GameState {
     return this.state;
+  }
+
+  getCarEmoji(level: number): string {
+    return GameEngine.CAR_LEVELS[level - 1] || '🚗';
   }
 }
