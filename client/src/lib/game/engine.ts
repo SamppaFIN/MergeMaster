@@ -106,9 +106,17 @@ export class GameEngine {
       this.state.powerup.timeLeft -= deltaTime;
 
       if (this.state.powerup.timeLeft <= 0) {
-        // Just deactivate the powerup without game over
+        // Add new cars when powerup ends
         this.state.powerup.active = false;
         this.onPowerupFail?.();
+        if (!this.state.gameOver && !this.state.won) {
+          // Add 2-3 random cars of varying levels
+          const numCars = Math.floor(Math.random() * 2) + 2; // 2-3 cars
+          for (let i = 0; i < numCars; i++) {
+            const level = Math.floor(Math.random() * 2) + 1; // Level 1-2 cars
+            this.purchaseCar(level, true);
+          }
+        }
       }
     }
   }
@@ -193,6 +201,12 @@ export class GameEngine {
           this.onPowerupSuccess?.();
           this.addBonusCars();
           this.state.powerup.active = false;
+          // Add additional cars after successful powerup
+          const numCars = Math.floor(Math.random() * 2) + 2; // 2-3 cars
+          for (let i = 0; i < numCars; i++) {
+            const level = Math.floor(Math.random() * 2) + 1; // Level 1-2 cars
+            this.purchaseCar(level, true);
+          }
         }
       } else if (targetItem.level === item.level) {
         // Normal merge outside powerup
