@@ -18,7 +18,7 @@ export interface GameState {
 }
 
 export class GameEngine {
-  private state: GameState;
+  private state!: GameState;
   static readonly GRID_SIZE = 6;
 
   // Car emojis for different levels
