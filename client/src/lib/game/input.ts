@@ -18,28 +18,36 @@ export class InputHandler {
   }
 
   private setupEventListeners() {
-    // Mouse events
-    window.addEventListener("mousedown", this.handleStart.bind(this));
+    // Mouse events for desktop
+    this.canvas.addEventListener("mousedown", this.handleStart.bind(this));
     window.addEventListener("mousemove", this.handleMove.bind(this));
     window.addEventListener("mouseup", this.handleEnd.bind(this));
 
-    // Touch events
-    window.addEventListener("touchstart", (e) => {
-      e.preventDefault();
+    // Touch events for mobile
+    this.canvas.addEventListener("touchstart", (e) => {
+      e.preventDefault(); // Prevent scrolling
       const touch = e.touches[0];
       this.handleStart(touch);
     }, { passive: false });
 
     window.addEventListener("touchmove", (e) => {
-      e.preventDefault();
+      e.preventDefault(); // Prevent scrolling
       const touch = e.touches[0];
       this.handleMove(touch);
     }, { passive: false });
 
-    window.addEventListener("touchend", (e) => {
-      e.preventDefault();
+    window.addEventListener("touchend", () => {
       this.handleEnd();
-    }, { passive: false });
+    });
+
+    window.addEventListener("touchcancel", () => {
+      this.handleEnd();
+    });
+
+    // Prevent all default touch actions on canvas
+    this.canvas.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+    this.canvas.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+    this.canvas.addEventListener('touchend', (e) => e.preventDefault(), { passive: false });
 
     // Prevent context menu on long press
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -47,8 +55,8 @@ export class InputHandler {
 
   private handleStart(e: MouseEvent | Touch) {
     const rect = this.canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+    const x = (e.clientX - rect.left) * (this.canvas.width / rect.width);
+    const y = (e.clientY - rect.top) * (this.canvas.height / rect.height);
 
     const pos = this.renderer.getCellCoordinates(e.clientX, e.clientY);
     const state = this.engine.getState();

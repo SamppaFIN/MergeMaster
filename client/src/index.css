@@ -9,5 +9,14 @@
 
   body {
     @apply font-sans antialiased bg-background text-foreground;
+    touch-action: none; /* Prevent browser handling of touch events */
+    -webkit-tap-highlight-color: transparent; /* Remove tap highlight on mobile */
+    overscroll-behavior: none; /* Prevent pull-to-refresh */
+  }
+
+  /* Make buttons more touch-friendly */
+  button {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 }

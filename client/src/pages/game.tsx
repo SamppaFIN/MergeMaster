@@ -172,16 +172,19 @@ export default function Game() {
           )}
           <div className="mt-4">
             <h3 className="text-lg font-semibold mb-2">Shop</h3>
-            <div className="flex gap-2 flex-wrap">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {GameEngine.SHOP_ITEMS.map((item) => (
                 <Button
                   key={item.level}
                   onClick={() => handlePurchase(item.level, item.price)}
                   disabled={score < item.price || gameOver || won}
                   variant="outline"
-                  className="flex-1"
+                  className="p-4 h-auto min-h-[60px] text-lg touch-manipulation"
                 >
-                  {item.emoji} ({item.price} pts)
+                  <div className="flex flex-col items-center gap-1">
+                    <span className="text-2xl">{item.emoji}</span>
+                    <span className="text-sm">({item.price} pts)</span>
+                  </div>
                 </Button>
               ))}
             </div>
