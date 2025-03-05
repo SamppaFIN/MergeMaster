@@ -141,56 +141,77 @@ export default function Game() {
 
   return (
     <div className="min-h-screen w-full bg-background flex flex-col items-center justify-center p-4">
-      <Card className="w-full max-w-2xl p-6">
-        <div className="flex justify-between items-center mb-4">
-          <div>
-            <div className="text-2xl font-bold">Score: {score}</div>
-            <div className="text-sm text-muted-foreground">
-              Moves: {moves}/{GameEngine.MAX_MOVES}
+      <div className="flex gap-4 w-full max-w-[1200px]">
+        <Card className="w-full max-w-2xl p-6">
+          <div className="flex justify-between items-center mb-4">
+            <div>
+              <div className="text-2xl font-bold">Score: {score}</div>
+              <div className="text-sm text-muted-foreground">
+                Moves: {moves}/{GameEngine.MAX_MOVES}
+              </div>
+            </div>
+            <Button onClick={resetGame} variant="outline">
+              Reset Game
+            </Button>
+          </div>
+          <div className="flex justify-center">
+            <canvas
+              ref={canvasRef}
+              className="border border-border rounded-lg touch-none"
+            />
+          </div>
+          {(gameOver || won) && (
+            <div className="mt-4 text-xl font-bold text-center text-primary">
+              {won
+                ? "🎉 You won! You created the ultimate vehicle! 🚛"
+                : moves >= GameEngine.MAX_MOVES
+                  ? `Game Over! Out of moves. Final score: ${score}`
+                  : "Game Over!"
+              }
+            </div>
+          )}
+          <div className="mt-4">
+            <h3 className="text-lg font-semibold mb-2">Shop</h3>
+            <div className="flex gap-2 flex-wrap">
+              {GameEngine.SHOP_ITEMS.map((item) => (
+                <Button
+                  key={item.level}
+                  onClick={() => handlePurchase(item.level, item.price)}
+                  disabled={score < item.price || gameOver || won}
+                  variant="outline"
+                  className="flex-1"
+                >
+                  {item.emoji} ({item.price} pts)
+                </Button>
+              ))}
             </div>
           </div>
-          <Button onClick={resetGame} variant="outline">
-            Reset Game
-          </Button>
-        </div>
-        <div className="flex justify-center">
-          <canvas
-            ref={canvasRef}
-            className="border border-border rounded-lg touch-none"
-          />
-        </div>
-        {(gameOver || won) && (
-          <div className="mt-4 text-xl font-bold text-center text-primary">
-            {won 
-              ? "🎉 You won! You created the ultimate vehicle! 🚛" 
-              : moves >= GameEngine.MAX_MOVES 
-                ? `Game Over! Out of moves. Final score: ${score}` 
-                : "Game Over!"
-            }
+          <div className="mt-4 text-sm text-center text-muted-foreground">
+            Drag similar cars together to merge and upgrade them! 🚗 + 🚗 = 🚕
+            <br />
+            <span className="text-primary">⭐ Special powerup: Make 3 merges in 5 seconds for bonus cars!</span>
           </div>
-        )}
-        <div className="mt-4">
-          <h3 className="text-lg font-semibold mb-2">Shop</h3>
-          <div className="flex gap-2 flex-wrap">
-            {GameEngine.SHOP_ITEMS.map((item) => (
-              <Button
-                key={item.level}
-                onClick={() => handlePurchase(item.level, item.price)}
-                disabled={score < item.price || gameOver || won}
-                variant="outline"
-                className="flex-1"
+        </Card>
+
+        {/* High Score Table */}
+        <Card className="w-64 p-6 hidden md:block">
+          <h2 className="text-xl font-bold mb-4">High Scores 🏆</h2>
+          <div className="space-y-3">
+            {topScores.map((score, i) => (
+              <div
+                key={score.id}
+                className={`flex justify-between items-center p-2 rounded ${i === 0 ? 'bg-yellow-100 dark:bg-yellow-900/20' : ''}`}
               >
-                {item.emoji} ({item.price} pts)
-              </Button>
+                <div>
+                  <span className="font-bold mr-2">{i + 1}.</span>
+                  <span className="font-medium">{score.playerName}</span>
+                </div>
+                <span className="font-mono">{score.score}</span>
+              </div>
             ))}
           </div>
-        </div>
-        <div className="mt-4 text-sm text-center text-muted-foreground">
-          Drag similar cars together to merge and upgrade them! 🚗 + 🚗 = 🚕
-          <br />
-          <span className="text-primary">⭐ Special powerup: Make 3 merges in 5 seconds for bonus cars!</span>
-        </div>
-      </Card>
+        </Card>
+      </div>
 
       <Dialog open={showScoreDialog} onOpenChange={setShowScoreDialog}>
         <DialogContent>

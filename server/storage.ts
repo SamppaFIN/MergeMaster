@@ -1,43 +1,36 @@
-import { users, type User, type InsertUser } from "@shared/schema";
 import { gameScores, type GameScore, type InsertGameScore } from "@shared/schema";
 
 // modify the interface with any CRUD methods
 // you might need
 
 export interface IStorage {
-  getUser(id: number): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
   getTopScores(): Promise<GameScore[]>;
   createScore(score: InsertGameScore): Promise<GameScore>;
 }
 
 export class MemStorage implements IStorage {
-  private users: Map<number, User>;
   private scores: Map<number, GameScore>;
   currentId: number;
 
   constructor() {
-    this.users = new Map();
     this.scores = new Map();
     this.currentId = 1;
+    this.addInitialScores();
   }
 
-  async getUser(id: number): Promise<User | undefined> {
-    return this.users.get(id);
-  }
+  private addInitialScores() {
+    const initialScores = [
+      { playerName: "Turbo Tim", score: 2500 },
+      { playerName: "Racing Rachel", score: 2100 },
+      { playerName: "Speedy Sam", score: 1900 },
+      { playerName: "Drifting Dave", score: 1700 },
+      { playerName: "Cruising Chris", score: 1500 }
+    ];
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
-  }
-
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = this.currentId++;
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+    initialScores.forEach(score => {
+      this.scores.set(this.currentId, { ...score, id: this.currentId });
+      this.currentId++;
+    });
   }
 
   async getTopScores(): Promise<GameScore[]> {
