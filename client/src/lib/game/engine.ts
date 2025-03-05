@@ -181,15 +181,20 @@ export class GameEngine {
             this.addBonusCars();
             this.state.powerup.active = false;
           }
+          // Don't add random item during powerup merges to give player more chances
+          if (this.state.powerup.mergeCount < GameEngine.POWERUP_REQUIRED_MERGES) {
+            this.addRandomItem();
+          }
+        } else {
+          this.addRandomItem();
+          this.trySpawnPowerup();
         }
 
         // Check for win condition
         if (targetItem.level === GameEngine.MAX_LEVEL) {
           this.state.won = true;
-        } else {
-          this.addRandomItem();
-          this.trySpawnPowerup();
         }
+
         this.state.moves++;
         this.checkGameOver();
         return true;

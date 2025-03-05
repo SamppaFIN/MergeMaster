@@ -32,7 +32,7 @@ export class GameRenderer {
 
     // Draw powerup if active
     if (state.powerup.active && state.powerup.position) {
-      this.drawPowerup(state.powerup.position.x, state.powerup.position.y, state.powerup.timeLeft);
+      this.drawPowerup(state.powerup.position.x, state.powerup.position.y, state.powerup.timeLeft, state);
     }
   }
 
@@ -54,7 +54,7 @@ export class GameRenderer {
     }
   }
 
-  private drawPowerup(x: number, y: number, timeLeft: number) {
+  private drawPowerup(x: number, y: number, timeLeft: number, state: GameState) {
     const cellX = x * this.cellSize;
     const cellY = y * this.cellSize;
     const centerX = cellX + this.cellSize / 2;
@@ -112,20 +112,16 @@ export class GameRenderer {
     this.ctx.textBaseline = 'middle';
     this.ctx.fillText('⭐', centerX, centerY);
 
-    // Draw timer circle
-    const angle = (timeLeft / 5) * Math.PI * 2;
-    this.ctx.beginPath();
-    this.ctx.arc(
+    // Draw merge counter
+    this.ctx.fillStyle = '#fff';
+    this.ctx.font = `bold ${this.cellSize * 0.25}px Arial`;
+    this.ctx.textAlign = 'center';
+    this.ctx.textBaseline = 'middle';
+    this.ctx.fillText(
+      `${state.powerup.mergeCount}/${GameEngine.POWERUP_REQUIRED_MERGES} merges`,
       centerX,
-      centerY,
-      this.cellSize / 2 - 2,
-      -Math.PI / 2,
-      -Math.PI / 2 + angle,
-      false
+      centerY - this.cellSize * 0.4
     );
-    this.ctx.strokeStyle = `hsla(${hue}, 80%, 75%, 0.8)`;
-    this.ctx.lineWidth = 3;
-    this.ctx.stroke();
 
     // Draw time remaining text
     this.ctx.fillStyle = '#fff';
