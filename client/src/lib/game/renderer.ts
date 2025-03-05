@@ -4,6 +4,7 @@ export class GameRenderer {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
   private cellSize: number;
+  private powerupImage: HTMLImageElement;
   private colors = [
     "#FFE6E6", "#E6FFE6", "#E6E6FF", "#FFFDE6",
     "#FFE6F5", "#E6FFF5", "#E6FEFF", "#FFE6E6"
@@ -15,6 +16,8 @@ export class GameRenderer {
     if (!ctx) throw new Error("Could not get canvas context");
     this.ctx = ctx;
     this.cellSize = 0;
+    this.powerupImage = new Image();
+    this.powerupImage.src = "/attached_assets/IMG20250304161726.jpg";
     this.resize();
   }
 
@@ -29,6 +32,11 @@ export class GameRenderer {
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     this.drawGrid();
     state.items.forEach(item => this.drawItem(item));
+
+    // Draw powerup if active
+    if (state.powerup.active && state.powerup.position) {
+      this.drawPowerup(state.powerup.position.x, state.powerup.position.y, state.powerup.timeLeft);
+    }
   }
 
   private drawGrid() {
@@ -47,6 +55,41 @@ export class GameRenderer {
       this.ctx.lineTo(this.canvas.width, pos);
       this.ctx.stroke();
     }
+  }
+
+  private drawPowerup(x: number, y: number, timeLeft: number) {
+    const cellX = x * this.cellSize;
+    const cellY = y * this.cellSize;
+    const size = this.cellSize - 4;
+
+    // Draw powerup image
+    try {
+      this.ctx.drawImage(this.powerupImage, cellX + 2, cellY + 2, size, size);
+    } catch (e) {
+      // Fallback if image fails to load
+      this.ctx.fillStyle = "#FFD700";
+      this.ctx.fillRect(cellX + 2, cellY + 2, size, size);
+      this.ctx.fillStyle = "#000";
+      this.ctx.font = `${this.cellSize * 0.4}px Arial`;
+      this.ctx.textAlign = "center";
+      this.ctx.textBaseline = "middle";
+      this.ctx.fillText("⭐", cellX + this.cellSize / 2, cellY + this.cellSize / 2);
+    }
+
+    // Draw timer
+    const angle = (timeLeft / 3) * Math.PI * 2;
+    this.ctx.beginPath();
+    this.ctx.arc(
+      cellX + this.cellSize / 2,
+      cellY + this.cellSize / 2,
+      this.cellSize / 2 - 2,
+      -Math.PI / 2,
+      -Math.PI / 2 + angle,
+      false
+    );
+    this.ctx.strokeStyle = `rgba(255, 255, 255, 0.8)`;
+    this.ctx.lineWidth = 3;
+    this.ctx.stroke();
   }
 
   private drawExplosion(x: number, y: number, progress: number) {

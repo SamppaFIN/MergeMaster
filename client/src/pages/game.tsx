@@ -26,6 +26,7 @@ export default function Game() {
   const rendererRef = useRef<GameRenderer>();
   const inputHandlerRef = useRef<InputHandler>();
   const animationFrameRef = useRef<number>();
+  const lastTimeRef = useRef<number>(0);
 
   const { data: topScores = [] } = useQuery({
     queryKey: ['/api/scores'],
@@ -53,6 +54,7 @@ export default function Game() {
       setScore(0);
       setMoves(0);
       setShowScoreDialog(false);
+      lastTimeRef.current = performance.now();
     }
   };
 
@@ -80,11 +82,18 @@ export default function Game() {
     engineRef.current = engine;
     rendererRef.current = renderer;
     inputHandlerRef.current = inputHandler;
+    lastTimeRef.current = performance.now();
 
-    const animate = () => {
+    const animate = (time: number) => {
       if (!engineRef.current || !rendererRef.current) return;
 
+      // Calculate deltaTime in seconds
+      const deltaTime = (time - lastTimeRef.current) / 1000;
+      lastTimeRef.current = time;
+
       engineRef.current.updateAnimations();
+      engineRef.current.updatePowerup(deltaTime);
+
       const state = engineRef.current.getState();
       rendererRef.current.render(state);
       setScore(state.score);
@@ -94,7 +103,7 @@ export default function Game() {
       animationFrameRef.current = requestAnimationFrame(animate);
     };
 
-    animate();
+    animationFrameRef.current = requestAnimationFrame(animate);
 
     const handleResize = () => {
       if (rendererRef.current) {
@@ -159,6 +168,8 @@ export default function Game() {
         </div>
         <div className="mt-4 text-sm text-center text-muted-foreground">
           Drag similar cars together to merge and upgrade them! 🚗 + 🚗 = 🚕
+          <br />
+          <span className="text-primary">⭐ Special powerup: Make 3 merges in 3 seconds for bonus cars!</span>
         </div>
       </Card>
 

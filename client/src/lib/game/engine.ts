@@ -1,17 +1,10 @@
-export interface GameItem {
-  id: number;
-  level: number;
-  x: number;
-  y: number;
-  mergeAnimation?: {
-    progress: number;
-  };
-}
+import type { GameItem } from "./types";
 
-export interface ShopItem {
-  level: number;
-  price: number;
-  emoji: string;
+export interface PowerupState {
+  active: boolean;
+  position: { x: number; y: number } | null;
+  timeLeft: number;
+  mergeCount: number;
 }
 
 export interface GameState {
@@ -23,19 +16,23 @@ export interface GameState {
   won: boolean;
   moves: number;
   maxMoves: number;
+  powerup: PowerupState;
 }
 
 export class GameEngine {
   private state!: GameState;
   static readonly GRID_SIZE = 6;
   static readonly MAX_MOVES = 50;
+  static readonly POWERUP_TIME = 3; // seconds
+  static readonly POWERUP_REQUIRED_MERGES = 3;
+  static readonly POWERUP_SPAWN_CHANCE = 0.1; // 10% chance per move
 
   // Car emojis for different levels
   static readonly CAR_LEVELS = ['🚗', '🚕', '🚙', '🚌', '🏎️', '🚓', '🚑', '🚒', '🚛'];
   static readonly MAX_LEVEL = GameEngine.CAR_LEVELS.length;
 
   // Shop items with their prices
-  static readonly SHOP_ITEMS: ShopItem[] = [
+  static readonly SHOP_ITEMS = [
     { level: 1, price: 100, emoji: '🚗' },
     { level: 2, price: 300, emoji: '🚕' },
     { level: 3, price: 600, emoji: '🚙' },
@@ -56,20 +53,65 @@ export class GameEngine {
       gameOver: false,
       won: false,
       moves: 0,
-      maxMoves: GameEngine.MAX_MOVES
+      maxMoves: GameEngine.MAX_MOVES,
+      powerup: {
+        active: false,
+        position: null,
+        timeLeft: 0,
+        mergeCount: 0
+      }
     };
     this.addInitialItems();
   }
 
-  private addInitialItems() {
-    for (let i = 0; i < 3; i++) {
-      this.addRandomItem();
+  private trySpawnPowerup() {
+    if (!this.state.powerup.active && Math.random() < GameEngine.POWERUP_SPAWN_CHANCE) {
+      const emptySpaces = [];
+      for (let x = 0; x < this.state.gridSize; x++) {
+        for (let y = 0; y < this.state.gridSize; y++) {
+          if (!this.state.items.some(item => item.x === x && item.y === y)) {
+            emptySpaces.push({x, y});
+          }
+        }
+      }
+
+      if (emptySpaces.length > 0) {
+        const pos = emptySpaces[Math.floor(Math.random() * emptySpaces.length)];
+        this.state.powerup = {
+          active: true,
+          position: pos,
+          timeLeft: GameEngine.POWERUP_TIME,
+          mergeCount: 0
+        };
+      }
     }
   }
 
-  purchaseCar(level: number): boolean {
+  updatePowerup(deltaTime: number) {
+    if (this.state.powerup.active) {
+      this.state.powerup.timeLeft -= deltaTime;
+
+      if (this.state.powerup.timeLeft <= 0) {
+        // Time's up - game over if we didn't get enough merges
+        if (this.state.powerup.mergeCount < GameEngine.POWERUP_REQUIRED_MERGES) {
+          this.state.gameOver = true;
+        }
+        this.state.powerup.active = false;
+      }
+    }
+  }
+
+  addBonusCars() {
+    // Add 3 random high-level cars as bonus
+    for (let i = 0; i < 3; i++) {
+      const level = Math.floor(Math.random() * 3) + 3; // Levels 3-5
+      this.purchaseCar(level, true); // Pass true to skip price check
+    }
+  }
+
+  purchaseCar(level: number, isFree = false): boolean {
     const shopItem = GameEngine.SHOP_ITEMS.find(item => item.level === level);
-    if (!shopItem || this.state.score < shopItem.price) {
+    if (!shopItem || (!isFree && this.state.score < shopItem.price)) {
       return false;
     }
 
@@ -88,7 +130,9 @@ export class GameEngine {
     }
 
     const pos = emptySpaces[Math.floor(Math.random() * emptySpaces.length)];
-    this.state.score -= shopItem.price;
+    if (!isFree) {
+      this.state.score -= shopItem.price;
+    }
     this.state.items.push({
       id: this.state.nextId++,
       level: level,
@@ -97,6 +141,97 @@ export class GameEngine {
     });
 
     return true;
+  }
+
+  moveItem(id: number, x: number, y: number): boolean {
+    if (this.state.gameOver || this.state.won || this.state.moves >= this.state.maxMoves) return false;
+
+    const item = this.state.items.find(i => i.id === id);
+    if (!item) return false;
+
+    if (x < 0 || x >= this.state.gridSize || y < 0 || y >= this.state.gridSize) {
+      return false;
+    }
+
+    const targetItem = this.state.items.find(i => i.x === x && i.y === y);
+    if (targetItem) {
+      if (targetItem.level === item.level) {
+        // Start merge animation
+        targetItem.mergeAnimation = { progress: 0 };
+        // Remove the dragged item
+        this.state.items = this.state.items.filter(i => i.id !== item.id);
+        // Upgrade target item's level
+        targetItem.level = Math.min(targetItem.level + 1, GameEngine.MAX_LEVEL);
+        this.state.score += targetItem.level * 50;
+
+        // Handle powerup merges
+        if (this.state.powerup.active) {
+          this.state.powerup.mergeCount++;
+          if (this.state.powerup.mergeCount >= GameEngine.POWERUP_REQUIRED_MERGES) {
+            this.addBonusCars();
+            this.state.powerup.active = false;
+          }
+        }
+
+        // Check for win condition
+        if (targetItem.level === GameEngine.MAX_LEVEL) {
+          this.state.won = true;
+        } else {
+          this.addRandomItem();
+          this.trySpawnPowerup();
+        }
+        this.state.moves++;
+        this.checkGameOver();
+        return true;
+      }
+      return false;
+    }
+
+    item.x = x;
+    item.y = y;
+    this.state.moves++;
+    this.checkGameOver();
+    this.trySpawnPowerup();
+    return true;
+  }
+
+  private checkGameOver() {
+    if (this.state.moves >= this.state.maxMoves && !this.state.won) {
+      this.state.gameOver = true;
+    }
+  }
+
+  updateAnimations() {
+    this.state.items.forEach(item => {
+      if (item.mergeAnimation) {
+        item.mergeAnimation.progress += 0.1;
+        if (item.mergeAnimation.progress >= 1) {
+          delete item.mergeAnimation;
+        }
+      }
+    });
+  }
+
+  getState(): GameState {
+    return this.state;
+  }
+
+  getCarEmoji(level: number): string {
+    return GameEngine.CAR_LEVELS[level - 1] || '🚗';
+  }
+
+  resetGame() {
+    this.initGame();
+  }
+
+  getShopItems() {
+    return GameEngine.SHOP_ITEMS;
+  }
+
+  private addInitialItems() {
+    for (let i = 0; i < 3; i++) {
+      this.addRandomItem();
+    }
   }
 
   private addRandomItem() {
@@ -153,80 +288,5 @@ export class GameEngine {
     }
 
     return false;
-  }
-
-  moveItem(id: number, x: number, y: number): boolean {
-    if (this.state.gameOver || this.state.won || this.state.moves >= this.state.maxMoves) return false;
-
-    const item = this.state.items.find(i => i.id === id);
-    if (!item) return false;
-
-    // Check if the move is valid
-    if (x < 0 || x >= this.state.gridSize || y < 0 || y >= this.state.gridSize) {
-      return false;
-    }
-
-    const targetItem = this.state.items.find(i => i.x === x && i.y === y);
-    if (targetItem) {
-      if (targetItem.level === item.level) {
-        // Start merge animation
-        targetItem.mergeAnimation = { progress: 0 };
-        // Remove the dragged item
-        this.state.items = this.state.items.filter(i => i.id !== item.id);
-        // Upgrade target item's level
-        targetItem.level = Math.min(targetItem.level + 1, GameEngine.MAX_LEVEL);
-        this.state.score += targetItem.level * 50; // Increased score reward
-
-        // Check for win condition
-        if (targetItem.level === GameEngine.MAX_LEVEL) {
-          this.state.won = true;
-        } else {
-          this.addRandomItem();
-        }
-        this.state.moves++;
-        this.checkGameOver();
-        return true;
-      }
-      return false;
-    }
-
-    item.x = x;
-    item.y = y;
-    this.state.moves++;
-    this.checkGameOver();
-    return true;
-  }
-
-  private checkGameOver() {
-    if (this.state.moves >= this.state.maxMoves && !this.state.won) {
-      this.state.gameOver = true;
-    }
-  }
-
-  updateAnimations() {
-    this.state.items.forEach(item => {
-      if (item.mergeAnimation) {
-        item.mergeAnimation.progress += 0.1;
-        if (item.mergeAnimation.progress >= 1) {
-          delete item.mergeAnimation;
-        }
-      }
-    });
-  }
-
-  getState(): GameState {
-    return this.state;
-  }
-
-  getCarEmoji(level: number): string {
-    return GameEngine.CAR_LEVELS[level - 1] || '🚗';
-  }
-
-  resetGame() {
-    this.initGame();
-  }
-
-  getShopItems(): ShopItem[] {
-    return GameEngine.SHOP_ITEMS;
   }
 }
