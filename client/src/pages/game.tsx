@@ -24,6 +24,14 @@ export default function Game() {
     }
   };
 
+  const handlePurchase = (level: number, price: number) => {
+    if (engineRef.current && score >= price) {
+      if (engineRef.current.purchaseCar(level)) {
+        setScore(engineRef.current.getState().score);
+      }
+    }
+  };
+
   useEffect(() => {
     if (!canvasRef.current) return;
 
@@ -84,6 +92,22 @@ export default function Game() {
             {won ? "🎉 You won! You created the ultimate vehicle! 🚛" : "Game Over!"}
           </div>
         )}
+        <div className="mt-4">
+          <h3 className="text-lg font-semibold mb-2">Shop</h3>
+          <div className="flex gap-2 flex-wrap">
+            {GameEngine.SHOP_ITEMS.map((item) => (
+              <Button
+                key={item.level}
+                onClick={() => handlePurchase(item.level, item.price)}
+                disabled={score < item.price || gameOver || won}
+                variant="outline"
+                className="flex-1"
+              >
+                {item.emoji} ({item.price} pts)
+              </Button>
+            ))}
+          </div>
+        </div>
         <div className="mt-4 text-sm text-center text-muted-foreground">
           Drag similar cars together to merge and upgrade them! 🚗 + 🚗 = 🚕
         </div>

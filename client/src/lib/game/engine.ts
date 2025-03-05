@@ -8,6 +8,12 @@ export interface GameItem {
   };
 }
 
+export interface ShopItem {
+  level: number;
+  price: number;
+  emoji: string;
+}
+
 export interface GameState {
   score: number;
   items: GameItem[];
@@ -24,6 +30,15 @@ export class GameEngine {
   // Car emojis for different levels
   static readonly CAR_LEVELS = ['🚗', '🚕', '🚙', '🚌', '🏎️', '🚓', '🚑', '🚒', '🚛'];
   static readonly MAX_LEVEL = GameEngine.CAR_LEVELS.length;
+
+  // Shop items with their prices
+  static readonly SHOP_ITEMS: ShopItem[] = [
+    { level: 1, price: 100, emoji: '🚗' },
+    { level: 2, price: 300, emoji: '🚕' },
+    { level: 3, price: 600, emoji: '🚙' },
+    { level: 4, price: 1000, emoji: '🚌' },
+    { level: 5, price: 2000, emoji: '🏎️' }
+  ];
 
   constructor() {
     this.initGame();
@@ -45,6 +60,38 @@ export class GameEngine {
     for (let i = 0; i < 3; i++) {
       this.addRandomItem();
     }
+  }
+
+  purchaseCar(level: number): boolean {
+    const shopItem = GameEngine.SHOP_ITEMS.find(item => item.level === level);
+    if (!shopItem || this.state.score < shopItem.price) {
+      return false;
+    }
+
+    // Find empty space
+    const emptySpaces = [];
+    for (let x = 0; x < this.state.gridSize; x++) {
+      for (let y = 0; y < this.state.gridSize; y++) {
+        if (!this.state.items.some(item => item.x === x && item.y === y)) {
+          emptySpaces.push({x, y});
+        }
+      }
+    }
+
+    if (emptySpaces.length === 0) {
+      return false;
+    }
+
+    const pos = emptySpaces[Math.floor(Math.random() * emptySpaces.length)];
+    this.state.score -= shopItem.price;
+    this.state.items.push({
+      id: this.state.nextId++,
+      level: level,
+      x: pos.x,
+      y: pos.y
+    });
+
+    return true;
   }
 
   private addRandomItem() {
@@ -162,5 +209,9 @@ export class GameEngine {
 
   resetGame() {
     this.initGame();
+  }
+
+  getShopItems(): ShopItem[] {
+    return GameEngine.SHOP_ITEMS;
   }
 }
