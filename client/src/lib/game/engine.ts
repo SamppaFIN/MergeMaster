@@ -21,11 +21,14 @@ export interface GameState {
   nextId: number;
   gameOver: boolean;
   won: boolean;
+  moves: number;
+  maxMoves: number;
 }
 
 export class GameEngine {
   private state!: GameState;
   static readonly GRID_SIZE = 6;
+  static readonly MAX_MOVES = 50;
 
   // Car emojis for different levels
   static readonly CAR_LEVELS = ['🚗', '🚕', '🚙', '🚌', '🏎️', '🚓', '🚑', '🚒', '🚛'];
@@ -51,7 +54,9 @@ export class GameEngine {
       gridSize: GameEngine.GRID_SIZE,
       nextId: 1,
       gameOver: false,
-      won: false
+      won: false,
+      moves: 0,
+      maxMoves: GameEngine.MAX_MOVES
     };
     this.addInitialItems();
   }
@@ -151,7 +156,7 @@ export class GameEngine {
   }
 
   moveItem(id: number, x: number, y: number): boolean {
-    if (this.state.gameOver || this.state.won) return false;
+    if (this.state.gameOver || this.state.won || this.state.moves >= this.state.maxMoves) return false;
 
     const item = this.state.items.find(i => i.id === id);
     if (!item) return false;
@@ -178,6 +183,8 @@ export class GameEngine {
         } else {
           this.addRandomItem();
         }
+        this.state.moves++;
+        this.checkGameOver();
         return true;
       }
       return false;
@@ -185,7 +192,15 @@ export class GameEngine {
 
     item.x = x;
     item.y = y;
+    this.state.moves++;
+    this.checkGameOver();
     return true;
+  }
+
+  private checkGameOver() {
+    if (this.state.moves >= this.state.maxMoves && !this.state.won) {
+      this.state.gameOver = true;
+    }
   }
 
   updateAnimations() {

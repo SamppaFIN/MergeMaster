@@ -4,16 +4,46 @@ import { Button } from "@/components/ui/button";
 import { GameEngine } from "@/lib/game/engine";
 import { GameRenderer } from "@/lib/game/renderer";
 import { InputHandler } from "@/lib/game/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 
 export default function Game() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [score, setScore] = useState(0);
   const [gameOver, setGameOver] = useState(false);
   const [won, setWon] = useState(false);
+  const [moves, setMoves] = useState(0);
+  const [showScoreDialog, setShowScoreDialog] = useState(false);
+  const [playerName, setPlayerName] = useState("");
   const engineRef = useRef<GameEngine>();
   const rendererRef = useRef<GameRenderer>();
   const inputHandlerRef = useRef<InputHandler>();
   const animationFrameRef = useRef<number>();
+
+  const { data: topScores = [] } = useQuery({
+    queryKey: ['/api/scores'],
+  });
+
+  const queryClient = useQueryClient();
+  const submitScore = useMutation({
+    mutationFn: async () => {
+      await apiRequest('POST', '/api/scores', {
+        playerName,
+        score,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/scores'] });
+      setShowScoreDialog(false);
+    },
+  });
 
   const resetGame = () => {
     if (engineRef.current) {
@@ -21,6 +51,8 @@ export default function Game() {
       setGameOver(false);
       setWon(false);
       setScore(0);
+      setMoves(0);
+      setShowScoreDialog(false);
     }
   };
 
@@ -31,6 +63,12 @@ export default function Game() {
       }
     }
   };
+
+  useEffect(() => {
+    if (gameOver || won) {
+      setShowScoreDialog(true);
+    }
+  }, [gameOver, won]);
 
   useEffect(() => {
     if (!canvasRef.current) return;
@@ -52,6 +90,7 @@ export default function Game() {
       setScore(state.score);
       setGameOver(state.gameOver);
       setWon(state.won);
+      setMoves(state.moves);
       animationFrameRef.current = requestAnimationFrame(animate);
     };
 
@@ -76,7 +115,12 @@ export default function Game() {
     <div className="min-h-screen w-full bg-background flex flex-col items-center justify-center p-4">
       <Card className="w-full max-w-2xl p-6">
         <div className="flex justify-between items-center mb-4">
-          <div className="text-2xl font-bold">Score: {score}</div>
+          <div>
+            <div className="text-2xl font-bold">Score: {score}</div>
+            <div className="text-sm text-muted-foreground">
+              Moves: {moves}/{GameEngine.MAX_MOVES}
+            </div>
+          </div>
           <Button onClick={resetGame} variant="outline">
             Reset Game
           </Button>
@@ -89,7 +133,12 @@ export default function Game() {
         </div>
         {(gameOver || won) && (
           <div className="mt-4 text-xl font-bold text-center text-primary">
-            {won ? "🎉 You won! You created the ultimate vehicle! 🚛" : "Game Over!"}
+            {won 
+              ? "🎉 You won! You created the ultimate vehicle! 🚛" 
+              : moves >= GameEngine.MAX_MOVES 
+                ? `Game Over! Out of moves. Final score: ${score}` 
+                : "Game Over!"
+            }
           </div>
         )}
         <div className="mt-4">
@@ -112,6 +161,44 @@ export default function Game() {
           Drag similar cars together to merge and upgrade them! 🚗 + 🚗 = 🚕
         </div>
       </Card>
+
+      <Dialog open={showScoreDialog} onOpenChange={setShowScoreDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>High Scores</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <h4 className="font-semibold mb-2">Top 5 Scores</h4>
+              <div className="space-y-2">
+                {topScores.map((score, i) => (
+                  <div key={score.id} className="flex justify-between">
+                    <span>{i + 1}. {score.playerName}</span>
+                    <span>{score.score}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div>
+              <h4 className="font-semibold mb-2">Submit Your Score</h4>
+              <div className="flex gap-2">
+                <Input
+                  placeholder="Enter your name"
+                  value={playerName}
+                  onChange={(e) => setPlayerName(e.target.value)}
+                  maxLength={15}
+                />
+                <Button
+                  onClick={() => submitScore.mutate()}
+                  disabled={!playerName || submitScore.isPending}
+                >
+                  Submit
+                </Button>
+              </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
