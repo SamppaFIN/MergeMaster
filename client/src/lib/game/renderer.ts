@@ -4,7 +4,6 @@ export class GameRenderer {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
   private cellSize: number;
-  private powerupImage: HTMLImageElement;
   private colors = [
     "#FFE6E6", "#E6FFE6", "#E6E6FF", "#FFFDE6",
     "#FFE6F5", "#E6FFF5", "#E6FEFF", "#FFE6E6"
@@ -16,8 +15,6 @@ export class GameRenderer {
     if (!ctx) throw new Error("Could not get canvas context");
     this.ctx = ctx;
     this.cellSize = 0;
-    this.powerupImage = new Image();
-    this.powerupImage.src = "/attached_assets/IMG20250304161726.jpg"; 
     this.resize();
   }
 
@@ -60,39 +57,62 @@ export class GameRenderer {
   private drawPowerup(x: number, y: number, timeLeft: number) {
     const cellX = x * this.cellSize;
     const cellY = y * this.cellSize;
-    const size = this.cellSize - 4;
     const centerX = cellX + this.cellSize / 2;
     const centerY = cellY + this.cellSize / 2;
 
-    // Draw glowing background
-    const gradient = this.ctx.createRadialGradient(
-      centerX, centerY, 0,
-      centerX, centerY, this.cellSize / 2
-    );
-    gradient.addColorStop(0, 'rgba(255, 215, 0, 0.8)');
-    gradient.addColorStop(0.7, 'rgba(255, 140, 0, 0.5)');
-    gradient.addColorStop(1, 'rgba(255, 69, 0, 0)');
+    // Draw outer rotating glow
+    const time = Date.now() / 1000;
+    const numRays = 8;
+    for (let i = 0; i < numRays; i++) {
+      const angle = (i / numRays) * Math.PI * 2 + time;
+      const gradient = this.ctx.createRadialGradient(
+        centerX + Math.cos(angle) * 5,
+        centerY + Math.sin(angle) * 5,
+        0,
+        centerX + Math.cos(angle) * 5,
+        centerY + Math.sin(angle) * 5,
+        this.cellSize / 2
+      );
+      gradient.addColorStop(0, 'rgba(255, 215, 0, 0.4)');
+      gradient.addColorStop(0.7, 'rgba(255, 140, 0, 0.2)');
+      gradient.addColorStop(1, 'rgba(255, 69, 0, 0)');
 
-    this.ctx.fillStyle = gradient;
-    this.ctx.beginPath();
-    this.ctx.arc(centerX, centerY, this.cellSize / 2, 0, Math.PI * 2);
-    this.ctx.fill();
+      this.ctx.fillStyle = gradient;
+      this.ctx.beginPath();
+      this.ctx.arc(centerX, centerY, this.cellSize / 2, 0, Math.PI * 2);
+      this.ctx.fill();
+    }
 
-    // Draw pulsing inner circle
-    const pulseSize = 0.8 + Math.sin(Date.now() / 200) * 0.1;
-    this.ctx.fillStyle = '#FFD700';
+    // Draw pulsing inner circle with color transition
+    const pulseSize = 0.8 + Math.sin(time * 3) * 0.1;
+    const hue = (time * 30) % 360;
+    this.ctx.fillStyle = `hsl(${hue}, 80%, 65%)`;
     this.ctx.beginPath();
     this.ctx.arc(centerX, centerY, (this.cellSize / 3) * pulseSize, 0, Math.PI * 2);
     this.ctx.fill();
 
+    // Draw particles
+    const numParticles = 12;
+    for (let i = 0; i < numParticles; i++) {
+      const particleAngle = (i / numParticles) * Math.PI * 2 + time * 2;
+      const distance = (this.cellSize / 3) * (0.8 + Math.sin(time * 5 + i) * 0.2);
+      const particleX = centerX + Math.cos(particleAngle) * distance;
+      const particleY = centerY + Math.sin(particleAngle) * distance;
+
+      this.ctx.fillStyle = `hsla(${(hue + i * 30) % 360}, 80%, 65%, 0.8)`;
+      this.ctx.beginPath();
+      this.ctx.arc(particleX, particleY, 3, 0, Math.PI * 2);
+      this.ctx.fill();
+    }
+
     // Draw star symbol
-    this.ctx.fillStyle = '#000';
+    this.ctx.fillStyle = '#fff';
     this.ctx.font = `${this.cellSize * 0.4}px Arial`;
     this.ctx.textAlign = 'center';
     this.ctx.textBaseline = 'middle';
     this.ctx.fillText('⭐', centerX, centerY);
 
-    // Draw timer
+    // Draw timer circle
     const angle = (timeLeft / 5) * Math.PI * 2;
     this.ctx.beginPath();
     this.ctx.arc(
@@ -103,19 +123,19 @@ export class GameRenderer {
       -Math.PI / 2 + angle,
       false
     );
-    this.ctx.strokeStyle = `rgba(255, 255, 255, 0.8)`;
+    this.ctx.strokeStyle = `hsla(${hue}, 80%, 75%, 0.8)`;
     this.ctx.lineWidth = 3;
     this.ctx.stroke();
 
     // Draw time remaining text
-    this.ctx.fillStyle = '#000';
+    this.ctx.fillStyle = '#fff';
     this.ctx.font = `bold ${this.cellSize * 0.3}px Arial`;
     this.ctx.textAlign = 'center';
     this.ctx.textBaseline = 'middle';
     this.ctx.fillText(
       Math.ceil(timeLeft).toString(),
       centerX,
-      centerY
+      centerY + this.cellSize * 0.4
     );
   }
 
