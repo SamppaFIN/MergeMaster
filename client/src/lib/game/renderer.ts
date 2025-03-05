@@ -17,7 +17,7 @@ export class GameRenderer {
     this.ctx = ctx;
     this.cellSize = 0;
     this.powerupImage = new Image();
-    this.powerupImage.src = "/attached_assets/IMG20250304161726.jpg";
+    this.powerupImage.src = "/attached_assets/IMG20250304161726.jpg"; 
     this.resize();
   }
 
@@ -61,27 +61,43 @@ export class GameRenderer {
     const cellX = x * this.cellSize;
     const cellY = y * this.cellSize;
     const size = this.cellSize - 4;
+    const centerX = cellX + this.cellSize / 2;
+    const centerY = cellY + this.cellSize / 2;
 
-    // Draw powerup image
-    try {
-      this.ctx.drawImage(this.powerupImage, cellX + 2, cellY + 2, size, size);
-    } catch (e) {
-      // Fallback if image fails to load
-      this.ctx.fillStyle = "#FFD700";
-      this.ctx.fillRect(cellX + 2, cellY + 2, size, size);
-      this.ctx.fillStyle = "#000";
-      this.ctx.font = `${this.cellSize * 0.4}px Arial`;
-      this.ctx.textAlign = "center";
-      this.ctx.textBaseline = "middle";
-      this.ctx.fillText("⭐", cellX + this.cellSize / 2, cellY + this.cellSize / 2);
-    }
+    // Draw glowing background
+    const gradient = this.ctx.createRadialGradient(
+      centerX, centerY, 0,
+      centerX, centerY, this.cellSize / 2
+    );
+    gradient.addColorStop(0, 'rgba(255, 215, 0, 0.8)');
+    gradient.addColorStop(0.7, 'rgba(255, 140, 0, 0.5)');
+    gradient.addColorStop(1, 'rgba(255, 69, 0, 0)');
+
+    this.ctx.fillStyle = gradient;
+    this.ctx.beginPath();
+    this.ctx.arc(centerX, centerY, this.cellSize / 2, 0, Math.PI * 2);
+    this.ctx.fill();
+
+    // Draw pulsing inner circle
+    const pulseSize = 0.8 + Math.sin(Date.now() / 200) * 0.1;
+    this.ctx.fillStyle = '#FFD700';
+    this.ctx.beginPath();
+    this.ctx.arc(centerX, centerY, (this.cellSize / 3) * pulseSize, 0, Math.PI * 2);
+    this.ctx.fill();
+
+    // Draw star symbol
+    this.ctx.fillStyle = '#000';
+    this.ctx.font = `${this.cellSize * 0.4}px Arial`;
+    this.ctx.textAlign = 'center';
+    this.ctx.textBaseline = 'middle';
+    this.ctx.fillText('⭐', centerX, centerY);
 
     // Draw timer
-    const angle = (timeLeft / 5) * Math.PI * 2; // Updated for 5 seconds
+    const angle = (timeLeft / 5) * Math.PI * 2;
     this.ctx.beginPath();
     this.ctx.arc(
-      cellX + this.cellSize / 2,
-      cellY + this.cellSize / 2,
+      centerX,
+      centerY,
       this.cellSize / 2 - 2,
       -Math.PI / 2,
       -Math.PI / 2 + angle,
@@ -92,14 +108,14 @@ export class GameRenderer {
     this.ctx.stroke();
 
     // Draw time remaining text
-    this.ctx.fillStyle = "#000";
+    this.ctx.fillStyle = '#000';
     this.ctx.font = `bold ${this.cellSize * 0.3}px Arial`;
-    this.ctx.textAlign = "center";
-    this.ctx.textBaseline = "middle";
+    this.ctx.textAlign = 'center';
+    this.ctx.textBaseline = 'middle';
     this.ctx.fillText(
       Math.ceil(timeLeft).toString(),
-      cellX + this.cellSize / 2,
-      cellY + this.cellSize / 2
+      centerX,
+      centerY
     );
   }
 
