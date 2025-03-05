@@ -91,19 +91,12 @@ export class GameRenderer {
     this.ctx.arc(centerX, centerY, (this.cellSize / 3) * pulseSize, 0, Math.PI * 2);
     this.ctx.fill();
 
-    // Draw particles
-    const numParticles = 12;
-    for (let i = 0; i < numParticles; i++) {
-      const particleAngle = (i / numParticles) * Math.PI * 2 + time * 2;
-      const distance = (this.cellSize / 3) * (0.8 + Math.sin(time * 5 + i) * 0.2);
-      const particleX = centerX + Math.cos(particleAngle) * distance;
-      const particleY = centerY + Math.sin(particleAngle) * distance;
-
-      this.ctx.fillStyle = `hsla(${(hue + i * 30) % 360}, 80%, 65%, 0.8)`;
-      this.ctx.beginPath();
-      this.ctx.arc(particleX, particleY, 3, 0, Math.PI * 2);
-      this.ctx.fill();
-    }
+    // Draw star symbol
+    this.ctx.fillStyle = '#fff';
+    this.ctx.font = `${this.cellSize * 0.4}px Arial`;
+    this.ctx.textAlign = 'center';
+    this.ctx.textBaseline = 'middle';
+    this.ctx.fillText('⭐', centerX, centerY);
 
     // Draw merge counter
     this.ctx.fillStyle = '#fff';
@@ -115,6 +108,21 @@ export class GameRenderer {
       centerX,
       centerY - this.cellSize * 0.4
     );
+
+    // Draw timer
+    const angle = (timeLeft / 5) * Math.PI * 2;
+    this.ctx.beginPath();
+    this.ctx.arc(
+      centerX,
+      centerY,
+      this.cellSize / 2 - 2,
+      -Math.PI / 2,
+      -Math.PI / 2 + angle,
+      false
+    );
+    this.ctx.strokeStyle = `hsla(${hue}, 80%, 75%, 0.8)`;
+    this.ctx.lineWidth = 3;
+    this.ctx.stroke();
 
     // Draw time remaining text
     this.ctx.fillStyle = '#fff';

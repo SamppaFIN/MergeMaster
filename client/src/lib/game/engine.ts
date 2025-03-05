@@ -23,9 +23,10 @@ export class GameEngine {
   private state!: GameState;
   static readonly GRID_SIZE = 6;
   static readonly MAX_MOVES = 50;
-  static readonly POWERUP_TIME = 5; // increased to 5 seconds
+  static readonly POWERUP_TIME = 5;
   static readonly POWERUP_REQUIRED_MERGES = 3;
-  static readonly POWERUP_SPAWN_CHANCE = 0.05; // decreased to 5% chance per move
+  static readonly POWERUP_SPAWN_CHANCE = 0.05;
+  static readonly MATCHING_BONUS_MULTIPLIER = 3; // Bonus multiplier for matching cars during powerup
 
   // Car emojis for different levels
   static readonly CAR_LEVELS = ['🚗', '🚕', '🚙', '🚌', '🏎️', '🚓', '🚑', '🚒', '🚛'];
@@ -99,7 +100,6 @@ export class GameEngine {
       this.state.powerup.timeLeft -= deltaTime;
 
       if (this.state.powerup.timeLeft <= 0) {
-        // Time's up - game over if we didn't get enough merges
         if (this.state.powerup.mergeCount < GameEngine.POWERUP_REQUIRED_MERGES) {
           this.onPowerupFail?.();
           this.state.gameOver = true;
@@ -113,7 +113,7 @@ export class GameEngine {
     // Add 3 random high-level cars as bonus
     for (let i = 0; i < 3; i++) {
       const level = Math.floor(Math.random() * 3) + 3; // Levels 3-5
-      this.purchaseCar(level, true); // Pass true to skip price check
+      this.purchaseCar(level, true);
     }
   }
 
@@ -163,42 +163,52 @@ export class GameEngine {
 
     const targetItem = this.state.items.find(i => i.x === x && i.y === y);
     if (targetItem) {
-      if (targetItem.level === item.level) {
-        // Start merge animation
-        targetItem.mergeAnimation = { progress: 0 };
-        // Remove the dragged item
-        this.state.items = this.state.items.filter(i => i.id !== item.id);
-        // Upgrade target item's level
+      // Start merge animation
+      targetItem.mergeAnimation = { progress: 0 };
+      // Remove the dragged item
+      this.state.items = this.state.items.filter(i => i.id !== item.id);
+
+      let pointsEarned = 0;
+
+      if (this.state.powerup.active) {
+        // During powerup, increment merge count for any merge
+        this.state.powerup.mergeCount++;
+        this.onPowerupMerge?.();
+
+        // Give bonus points if cars are the same type
+        if (targetItem.level === item.level) {
+          pointsEarned = targetItem.level * 50 * GameEngine.MATCHING_BONUS_MULTIPLIER;
+          targetItem.level = Math.min(targetItem.level + 1, GameEngine.MAX_LEVEL);
+        }
+
+        if (this.state.powerup.mergeCount >= GameEngine.POWERUP_REQUIRED_MERGES) {
+          this.onPowerupSuccess?.();
+          this.addBonusCars();
+          this.state.powerup.active = false;
+        }
+      } else if (targetItem.level === item.level) {
+        // Normal merge outside powerup
+        pointsEarned = targetItem.level * 50;
         targetItem.level = Math.min(targetItem.level + 1, GameEngine.MAX_LEVEL);
-        this.state.score += targetItem.level * 50;
-
-        // Handle powerup merges
-        if (this.state.powerup.active) {
-          this.state.powerup.mergeCount++;
-          this.onPowerupMerge?.();
-
-          if (this.state.powerup.mergeCount >= GameEngine.POWERUP_REQUIRED_MERGES) {
-            this.onPowerupSuccess?.();
-            this.addBonusCars();
-            this.state.powerup.active = false;
-          }
-        } else {
-          this.addRandomItem();
-          this.trySpawnPowerup();
-        }
-
-        // Check for win condition
-        if (targetItem.level === GameEngine.MAX_LEVEL) {
-          this.state.won = true;
-        }
-
-        this.state.moves++;
-        this.checkGameOver();
-        return true;
+        this.addRandomItem();
+        this.trySpawnPowerup();
+      } else {
+        return false; // Can't merge different levels outside powerup
       }
-      return false;
+
+      this.state.score += pointsEarned;
+
+      // Check for win condition
+      if (targetItem.level === GameEngine.MAX_LEVEL) {
+        this.state.won = true;
+      }
+
+      this.state.moves++;
+      this.checkGameOver();
+      return true;
     }
 
+    // Just moving to an empty space
     item.x = x;
     item.y = y;
     this.state.moves++;
