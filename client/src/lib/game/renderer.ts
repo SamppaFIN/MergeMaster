@@ -1,4 +1,4 @@
-import type { GameState, GameItem } from "./engine";
+import type { GameState } from "./types";
 
 export class GameRenderer {
   private canvas: HTMLCanvasElement;
@@ -105,20 +105,13 @@ export class GameRenderer {
       this.ctx.fill();
     }
 
-    // Draw star symbol
-    this.ctx.fillStyle = '#fff';
-    this.ctx.font = `${this.cellSize * 0.4}px Arial`;
-    this.ctx.textAlign = 'center';
-    this.ctx.textBaseline = 'middle';
-    this.ctx.fillText('⭐', centerX, centerY);
-
     // Draw merge counter
     this.ctx.fillStyle = '#fff';
     this.ctx.font = `bold ${this.cellSize * 0.25}px Arial`;
     this.ctx.textAlign = 'center';
     this.ctx.textBaseline = 'middle';
     this.ctx.fillText(
-      `${state.powerup.mergeCount}/${GameEngine.POWERUP_REQUIRED_MERGES} merges`,
+      `${state.powerup.mergeCount}/3 merges`,
       centerX,
       centerY - this.cellSize * 0.4
     );

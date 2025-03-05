@@ -1,4 +1,4 @@
-import type { GameItem } from "./types";
+import type { GameItem, GameState, PowerupState } from "./types";
 
 export interface PowerupState {
   active: boolean;
@@ -176,14 +176,11 @@ export class GameEngine {
         if (this.state.powerup.active) {
           this.state.powerup.mergeCount++;
           this.onPowerupMerge?.();
+
           if (this.state.powerup.mergeCount >= GameEngine.POWERUP_REQUIRED_MERGES) {
             this.onPowerupSuccess?.();
             this.addBonusCars();
             this.state.powerup.active = false;
-          }
-          // Don't add random item during powerup merges to give player more chances
-          if (this.state.powerup.mergeCount < GameEngine.POWERUP_REQUIRED_MERGES) {
-            this.addRandomItem();
           }
         } else {
           this.addRandomItem();
