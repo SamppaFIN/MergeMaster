@@ -13,6 +13,8 @@ export interface GameState {
   items: GameItem[];
   gridSize: number;
   nextId: number;
+  gameOver: boolean;
+  won: boolean;
 }
 
 export class GameEngine {
@@ -21,13 +23,20 @@ export class GameEngine {
 
   // Car emojis for different levels
   static readonly CAR_LEVELS = ['🚗', '🚕', '🚙', '🚌', '🏎️', '🚓', '🚑', '🚒', '🚛'];
+  static readonly MAX_LEVEL = GameEngine.CAR_LEVELS.length;
 
   constructor() {
+    this.initGame();
+  }
+
+  initGame() {
     this.state = {
       score: 0,
       items: [],
       gridSize: GameEngine.GRID_SIZE,
       nextId: 1,
+      gameOver: false,
+      won: false
     };
     this.addInitialItems();
   }
@@ -48,18 +57,55 @@ export class GameEngine {
       }
     }
 
-    if (emptySpaces.length === 0) return;
+    if (emptySpaces.length === 0) {
+      if (!this.hasValidMoves()) {
+        this.state.gameOver = true;
+      }
+      return;
+    }
 
     const pos = emptySpaces[Math.floor(Math.random() * emptySpaces.length)];
+    // Randomly choose between level 1 and 2 for new items, with level 2 being less common
+    const level = Math.random() < 0.8 ? 1 : 2;
+
     this.state.items.push({
       id: this.state.nextId++,
-      level: 1,
+      level: level,
       x: pos.x,
       y: pos.y
     });
   }
 
+  private hasValidMoves(): boolean {
+    // Check for empty spaces
+    if (this.state.items.length < this.state.gridSize * this.state.gridSize) {
+      return true;
+    }
+
+    // Check for possible merges
+    for (let i = 0; i < this.state.items.length; i++) {
+      const item = this.state.items[i];
+      const adjacentPositions = [
+        { x: item.x + 1, y: item.y },
+        { x: item.x - 1, y: item.y },
+        { x: item.x, y: item.y + 1 },
+        { x: item.x, y: item.y - 1 }
+      ];
+
+      for (const pos of adjacentPositions) {
+        const adjacentItem = this.state.items.find(i => i.x === pos.x && i.y === pos.y);
+        if (adjacentItem && adjacentItem.level === item.level) {
+          return true;
+        }
+      }
+    }
+
+    return false;
+  }
+
   moveItem(id: number, x: number, y: number): boolean {
+    if (this.state.gameOver || this.state.won) return false;
+
     const item = this.state.items.find(i => i.id === id);
     if (!item) return false;
 
@@ -76,9 +122,15 @@ export class GameEngine {
         // Remove the dragged item
         this.state.items = this.state.items.filter(i => i.id !== item.id);
         // Upgrade target item's level
-        targetItem.level = Math.min(targetItem.level + 1, GameEngine.CAR_LEVELS.length);
+        targetItem.level = Math.min(targetItem.level + 1, GameEngine.MAX_LEVEL);
         this.state.score += targetItem.level * 50; // Increased score reward
-        this.addRandomItem();
+
+        // Check for win condition
+        if (targetItem.level === GameEngine.MAX_LEVEL) {
+          this.state.won = true;
+        } else {
+          this.addRandomItem();
+        }
         return true;
       }
       return false;
@@ -106,5 +158,9 @@ export class GameEngine {
 
   getCarEmoji(level: number): string {
     return GameEngine.CAR_LEVELS[level - 1] || '🚗';
+  }
+
+  resetGame() {
+    this.initGame();
   }
 }
