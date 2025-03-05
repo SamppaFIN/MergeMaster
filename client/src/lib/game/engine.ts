@@ -23,13 +23,19 @@ export class GameEngine {
   private state!: GameState;
   static readonly GRID_SIZE = 6;
   static readonly MAX_MOVES = 50;
-  static readonly POWERUP_TIME = 3; // seconds
+  static readonly POWERUP_TIME = 5; // increased to 5 seconds
   static readonly POWERUP_REQUIRED_MERGES = 3;
-  static readonly POWERUP_SPAWN_CHANCE = 0.1; // 10% chance per move
+  static readonly POWERUP_SPAWN_CHANCE = 0.05; // decreased to 5% chance per move
 
   // Car emojis for different levels
   static readonly CAR_LEVELS = ['🚗', '🚕', '🚙', '🚌', '🏎️', '🚓', '🚑', '🚒', '🚛'];
   static readonly MAX_LEVEL = GameEngine.CAR_LEVELS.length;
+
+  // Sound effects triggers
+  onPowerupSpawn?: () => void;
+  onPowerupMerge?: () => void;
+  onPowerupSuccess?: () => void;
+  onPowerupFail?: () => void;
 
   // Shop items with their prices
   static readonly SHOP_ITEMS = [
@@ -83,6 +89,7 @@ export class GameEngine {
           timeLeft: GameEngine.POWERUP_TIME,
           mergeCount: 0
         };
+        this.onPowerupSpawn?.();
       }
     }
   }
@@ -94,6 +101,7 @@ export class GameEngine {
       if (this.state.powerup.timeLeft <= 0) {
         // Time's up - game over if we didn't get enough merges
         if (this.state.powerup.mergeCount < GameEngine.POWERUP_REQUIRED_MERGES) {
+          this.onPowerupFail?.();
           this.state.gameOver = true;
         }
         this.state.powerup.active = false;
@@ -167,7 +175,9 @@ export class GameEngine {
         // Handle powerup merges
         if (this.state.powerup.active) {
           this.state.powerup.mergeCount++;
+          this.onPowerupMerge?.();
           if (this.state.powerup.mergeCount >= GameEngine.POWERUP_REQUIRED_MERGES) {
+            this.onPowerupSuccess?.();
             this.addBonusCars();
             this.state.powerup.active = false;
           }

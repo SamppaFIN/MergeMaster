@@ -14,6 +14,12 @@ import { Input } from "@/components/ui/input";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 
+function createAudio(url: string) {
+  const audio = new Audio(url);
+  audio.volume = 0.3;
+  return audio;
+}
+
 export default function Game() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [score, setScore] = useState(0);
@@ -27,6 +33,14 @@ export default function Game() {
   const inputHandlerRef = useRef<InputHandler>();
   const animationFrameRef = useRef<number>();
   const lastTimeRef = useRef<number>(0);
+
+  // Sound effects
+  const soundsRef = useRef({
+    powerupSpawn: createAudio("data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAA=="),
+    powerupMerge: createAudio("data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAA=="),
+    powerupSuccess: createAudio("data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAA=="),
+    powerupFail: createAudio("data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAA=="),
+  });
 
   const { data: topScores = [] } = useQuery({
     queryKey: ['/api/scores'],
@@ -79,6 +93,12 @@ export default function Game() {
     const renderer = new GameRenderer(canvasRef.current);
     const inputHandler = new InputHandler(canvasRef.current, engine, renderer);
 
+    // Set up sound effect callbacks
+    engine.onPowerupSpawn = () => soundsRef.current.powerupSpawn.play();
+    engine.onPowerupMerge = () => soundsRef.current.powerupMerge.play();
+    engine.onPowerupSuccess = () => soundsRef.current.powerupSuccess.play();
+    engine.onPowerupFail = () => soundsRef.current.powerupFail.play();
+
     engineRef.current = engine;
     rendererRef.current = renderer;
     inputHandlerRef.current = inputHandler;
@@ -87,7 +107,6 @@ export default function Game() {
     const animate = (time: number) => {
       if (!engineRef.current || !rendererRef.current) return;
 
-      // Calculate deltaTime in seconds
       const deltaTime = (time - lastTimeRef.current) / 1000;
       lastTimeRef.current = time;
 
@@ -169,7 +188,7 @@ export default function Game() {
         <div className="mt-4 text-sm text-center text-muted-foreground">
           Drag similar cars together to merge and upgrade them! 🚗 + 🚗 = 🚕
           <br />
-          <span className="text-primary">⭐ Special powerup: Make 3 merges in 3 seconds for bonus cars!</span>
+          <span className="text-primary">⭐ Special powerup: Make 3 merges in 5 seconds for bonus cars!</span>
         </div>
       </Card>
 

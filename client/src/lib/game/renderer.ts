@@ -77,7 +77,7 @@ export class GameRenderer {
     }
 
     // Draw timer
-    const angle = (timeLeft / 3) * Math.PI * 2;
+    const angle = (timeLeft / 5) * Math.PI * 2; // Updated for 5 seconds
     this.ctx.beginPath();
     this.ctx.arc(
       cellX + this.cellSize / 2,
@@ -90,6 +90,17 @@ export class GameRenderer {
     this.ctx.strokeStyle = `rgba(255, 255, 255, 0.8)`;
     this.ctx.lineWidth = 3;
     this.ctx.stroke();
+
+    // Draw time remaining text
+    this.ctx.fillStyle = "#000";
+    this.ctx.font = `bold ${this.cellSize * 0.3}px Arial`;
+    this.ctx.textAlign = "center";
+    this.ctx.textBaseline = "middle";
+    this.ctx.fillText(
+      Math.ceil(timeLeft).toString(),
+      cellX + this.cellSize / 2,
+      cellY + this.cellSize / 2
+    );
   }
 
   private drawExplosion(x: number, y: number, progress: number) {
