@@ -26,17 +26,11 @@ export class GameEngine {
   static readonly POWERUP_TIME = 5;
   static readonly POWERUP_REQUIRED_MERGES = 3;
   static readonly POWERUP_SPAWN_CHANCE = 0.05;
-  static readonly MATCHING_BONUS_MULTIPLIER = 3; // Additional multiplier for matching cars
-  static readonly POWERUP_BASE_POINTS = 100; // Base points for powerup merges
+  static readonly MATCHING_BONUS_MULTIPLIER = 3; // Bonus multiplier for matching cars during powerup
 
   // Car emojis for different levels
   static readonly CAR_LEVELS = ['🚗', '🚕', '🚙', '🚌', '🏎️', '🚓', '🚑', '🚒', '🚛'];
   static readonly MAX_LEVEL = GameEngine.CAR_LEVELS.length;
-
-  // Keep these for reference in the renderer
-  static readonly POWERUP_TIME = 5;
-  static readonly POWERUP_REQUIRED_MERGES = 3;
-  static readonly POWERUP_BASE_POINTS = 100;
 
   // Sound effects triggers
   onPowerupSpawn?: () => void;
@@ -83,7 +77,7 @@ export class GameEngine {
       for (let x = 0; x < this.state.gridSize; x++) {
         for (let y = 0; y < this.state.gridSize; y++) {
           if (!this.state.items.some(item => item.x === x && item.y === y)) {
-            emptySpaces.push({ x, y });
+            emptySpaces.push({x, y});
           }
         }
       }
@@ -106,17 +100,11 @@ export class GameEngine {
       this.state.powerup.timeLeft -= deltaTime;
 
       if (this.state.powerup.timeLeft <= 0) {
-        // Add new cars when powerup ends
-        this.state.powerup.active = false;
-        this.onPowerupFail?.();
-        if (!this.state.gameOver && !this.state.won) {
-          // Add 2-3 random cars of varying levels
-          const numCars = Math.floor(Math.random() * 2) + 2; // 2-3 cars
-          for (let i = 0; i < numCars; i++) {
-            const level = Math.floor(Math.random() * 2) + 1; // Level 1-2 cars
-            this.purchaseCar(level, true);
-          }
+        if (this.state.powerup.mergeCount < GameEngine.POWERUP_REQUIRED_MERGES) {
+          this.onPowerupFail?.();
+          this.state.gameOver = true;
         }
+        this.state.powerup.active = false;
       }
     }
   }
@@ -140,7 +128,7 @@ export class GameEngine {
     for (let x = 0; x < this.state.gridSize; x++) {
       for (let y = 0; y < this.state.gridSize; y++) {
         if (!this.state.items.some(item => item.x === x && item.y === y)) {
-          emptySpaces.push({ x, y });
+          emptySpaces.push({x, y});
         }
       }
     }
@@ -164,7 +152,7 @@ export class GameEngine {
   }
 
   moveItem(id: number, x: number, y: number): boolean {
-    if (this.state.gameOver || this.state.won) return false;
+    if (this.state.gameOver || this.state.won || this.state.moves >= this.state.maxMoves) return false;
 
     const item = this.state.items.find(i => i.id === id);
     if (!item) return false;
@@ -187,26 +175,16 @@ export class GameEngine {
         this.state.powerup.mergeCount++;
         this.onPowerupMerge?.();
 
-        // Calculate points based on merge count and whether cars match
-        const isMatching = targetItem.level === item.level;
-        pointsEarned = this.calculatePowerupPoints(this.state.powerup.mergeCount, isMatching);
-
-        // Upgrade car level if they match
-        if (isMatching) {
+        // Give bonus points if cars are the same type
+        if (targetItem.level === item.level) {
+          pointsEarned = targetItem.level * 50 * GameEngine.MATCHING_BONUS_MULTIPLIER;
           targetItem.level = Math.min(targetItem.level + 1, GameEngine.MAX_LEVEL);
         }
 
-        // Check if powerup is complete immediately after the merge
         if (this.state.powerup.mergeCount >= GameEngine.POWERUP_REQUIRED_MERGES) {
           this.onPowerupSuccess?.();
           this.addBonusCars();
           this.state.powerup.active = false;
-          // Add additional cars after successful powerup
-          const numCars = Math.floor(Math.random() * 2) + 2; // 2-3 cars
-          for (let i = 0; i < numCars; i++) {
-            const level = Math.floor(Math.random() * 2) + 1; // Level 1-2 cars
-            this.purchaseCar(level, true);
-          }
         }
       } else if (targetItem.level === item.level) {
         // Normal merge outside powerup
@@ -237,14 +215,6 @@ export class GameEngine {
     this.checkGameOver();
     this.trySpawnPowerup();
     return true;
-  }
-
-  private calculatePowerupPoints(mergeCount: number, isMatching: boolean): number {
-    // Points increase exponentially with each merge: 100, 200, 400 base points
-    const basePoints = GameEngine.POWERUP_BASE_POINTS * Math.pow(2, mergeCount - 1);
-
-    // If cars match, multiply by MATCHING_BONUS_MULTIPLIER
-    return isMatching ? basePoints * GameEngine.MATCHING_BONUS_MULTIPLIER : basePoints;
   }
 
   private checkGameOver() {
@@ -291,7 +261,7 @@ export class GameEngine {
     for (let x = 0; x < this.state.gridSize; x++) {
       for (let y = 0; y < this.state.gridSize; y++) {
         if (!this.state.items.some(item => item.x === x && item.y === y)) {
-          emptySpaces.push({ x, y });
+          emptySpaces.push({x, y});
         }
       }
     }
