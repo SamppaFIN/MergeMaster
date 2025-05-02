@@ -25,4 +25,5 @@ export interface GameState {
   moves: number;
   maxMoves: number;
   powerup: PowerupState;
+  level: number;
 }

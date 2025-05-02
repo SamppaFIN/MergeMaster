@@ -1,4 +1,4 @@
-import type { GameItem, GameState, PowerupState } from "./types";
+import type { GameItem } from "./types";
 
 export interface PowerupState {
   active: boolean;
@@ -157,6 +157,25 @@ export class GameEngine {
     return true;
   }
 
+  // Add bonus moves based on car level
+  addBonusMoves(carLevel: number) {
+    // Base bonus moves is the car level
+    let bonusMoves = carLevel;
+    
+    // Apply level difficulty scaling (fewer bonus moves at higher game levels)
+    const levelReduction = 1 - (this.state.level - 1) * GameEngine.BONUS_MOVE_REDUCTION_PER_LEVEL;
+    bonusMoves = Math.max(1, Math.floor(bonusMoves * levelReduction));
+    
+    this.state.maxMoves += bonusMoves;
+    return bonusMoves;
+  }
+  
+  // Advance to the next game level
+  nextLevel() {
+    const nextLevel = this.state.level + 1;
+    this.initGame(nextLevel);
+  }
+
   moveItem(id: number, x: number, y: number): boolean {
     if (this.state.gameOver || this.state.won || this.state.moves >= this.state.maxMoves) return false;
 
@@ -195,7 +214,13 @@ export class GameEngine {
       } else if (targetItem.level === item.level) {
         // Normal merge outside powerup
         pointsEarned = targetItem.level * 50;
+        
+        // Upgrade the car
         targetItem.level = Math.min(targetItem.level + 1, GameEngine.MAX_LEVEL);
+        
+        // Add bonus moves when cars are merged based on their level
+        this.addBonusMoves(targetItem.level);
+        
         this.addRandomItem();
         this.trySpawnPowerup();
       } else {

@@ -26,6 +26,8 @@ export default function Game() {
   const [gameOver, setGameOver] = useState(false);
   const [won, setWon] = useState(false);
   const [moves, setMoves] = useState(0);
+  const [maxMoves, setMaxMoves] = useState(GameEngine.BASE_MAX_MOVES);
+  const [level, setLevel] = useState(1);
   const [showScoreDialog, setShowScoreDialog] = useState(false);
   const [playerName, setPlayerName] = useState("");
   const engineRef = useRef<GameEngine>();
@@ -42,7 +44,7 @@ export default function Game() {
     powerupFail: createAudio("data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAA=="),
   });
 
-  const { data: topScores = [] } = useQuery({
+  const { data: topScores = [] } = useQuery<Array<{id: number, playerName: string, score: number}>>({
     queryKey: ['/api/scores'],
   });
 
@@ -119,6 +121,8 @@ export default function Game() {
       setGameOver(state.gameOver);
       setWon(state.won);
       setMoves(state.moves);
+      setMaxMoves(state.maxMoves);
+      setLevel(state.level);
       animationFrameRef.current = requestAnimationFrame(animate);
     };
 
@@ -147,12 +151,32 @@ export default function Game() {
             <div>
               <div className="text-2xl font-bold">Score: {score}</div>
               <div className="text-sm text-muted-foreground">
-                Moves: {moves}/{GameEngine.MAX_MOVES}
+                Level: {level} | Moves: {moves}/{maxMoves}
               </div>
             </div>
-            <Button onClick={resetGame} variant="outline">
-              Reset Game
-            </Button>
+            <div>
+              <Button 
+                onClick={resetGame} 
+                variant="outline"
+                className="w-full mb-2"
+              >
+                Reset Game
+              </Button>
+              {won && engineRef.current && (
+                <Button 
+                  onClick={() => {
+                    if (engineRef.current) {
+                      engineRef.current.nextLevel();
+                      setShowScoreDialog(false);
+                    }
+                  }} 
+                  className="w-full"
+                  variant="default"
+                >
+                  Next Level
+                </Button>
+              )}
+            </div>
           </div>
           <div className="flex justify-center">
             <canvas
@@ -200,7 +224,7 @@ export default function Game() {
         <Card className="w-64 p-6 hidden md:block">
           <h2 className="text-xl font-bold mb-4">High Scores 🏆</h2>
           <div className="space-y-3">
-            {topScores.map((score, i) => (
+            {topScores.map((score: {id: number, playerName: string, score: number}, i: number) => (
               <div
                 key={score.id}
                 className={`flex justify-between items-center p-2 rounded ${i === 0 ? 'bg-yellow-100 dark:bg-yellow-900/20' : ''}`}
@@ -225,7 +249,7 @@ export default function Game() {
             <div>
               <h4 className="font-semibold mb-2">Top 5 Scores</h4>
               <div className="space-y-2">
-                {topScores.map((score, i) => (
+                {topScores.map((score: {id: number, playerName: string, score: number}, i: number) => (
                   <div key={score.id} className="flex justify-between">
                     <span>{i + 1}. {score.playerName}</span>
                     <span>{score.score}</span>
