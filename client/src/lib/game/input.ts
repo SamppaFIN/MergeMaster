@@ -23,7 +23,7 @@ export class InputHandler {
     window.addEventListener("mousemove", this.handleMove.bind(this));
     window.addEventListener("mouseup", this.handleEnd.bind(this));
 
-    // Touch events for mobile
+    // Touch events for mobile with improved handling
     this.canvas.addEventListener("touchstart", (e) => {
       e.preventDefault(); // Prevent scrolling
       const touch = e.touches[0];
@@ -32,8 +32,10 @@ export class InputHandler {
 
     window.addEventListener("touchmove", (e) => {
       e.preventDefault(); // Prevent scrolling
-      const touch = e.touches[0];
-      this.handleMove(touch);
+      if (this.isDragging && e.touches.length > 0) {
+        const touch = e.touches[0];
+        this.handleMove(touch);
+      }
     }, { passive: false });
 
     window.addEventListener("touchend", () => {
@@ -51,6 +53,12 @@ export class InputHandler {
 
     // Prevent context menu on long press
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    
+    // Add a small delay to distinguish between tap and drag on mobile
+    this.canvas.addEventListener('touchstart', (e) => {
+      // Cancel any click event that might be generated
+      e.stopPropagation();
+    }, { passive: false });
   }
 
   private handleStart(e: MouseEvent | Touch) {

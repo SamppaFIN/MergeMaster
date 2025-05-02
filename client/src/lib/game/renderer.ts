@@ -1,4 +1,4 @@
-import type { GameState } from "./types";
+import type { GameState, GameItem } from "./types";
 
 export class GameRenderer {
   private canvas: HTMLCanvasElement;
@@ -19,7 +19,14 @@ export class GameRenderer {
   }
 
   resize() {
-    const size = Math.min(window.innerWidth - 40, 600);
+    const isMobile = window.innerWidth < 768;
+    
+    // Make sure we have a good size on mobile
+    const padding = isMobile ? 20 : 40;
+    const maxSize = isMobile ? 800 : 600;
+    
+    // Calculate best fit size with less padding on mobile for bigger targets
+    const size = Math.min(window.innerWidth - padding, maxSize);
     this.canvas.width = size;
     this.canvas.height = size;
     this.cellSize = size / 6;

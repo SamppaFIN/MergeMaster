@@ -203,12 +203,21 @@ export default function Game() {
                   onClick={() => handlePurchase(item.level, item.price)}
                   disabled={score < item.price || gameOver || won}
                   variant="outline"
-                  className="p-4 h-auto min-h-[60px] text-lg touch-manipulation"
+                  className="p-4 h-auto min-h-[70px] md:min-h-[60px] text-lg touch-manipulation relative"
+                  style={{
+                    touchAction: 'manipulation',
+                    WebkitTapHighlightColor: 'transparent'
+                  }}
                 >
                   <div className="flex flex-col items-center gap-1">
-                    <span className="text-2xl">{item.emoji}</span>
-                    <span className="text-sm">({item.price} pts)</span>
+                    <span className="text-3xl md:text-2xl">{item.emoji}</span>
+                    <span className="text-sm font-semibold md:font-normal">{item.price} pts</span>
                   </div>
+                  {score < item.price && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-background/80 rounded">
+                      <span className="text-muted-foreground text-sm">Need {item.price - score} more</span>
+                    </div>
+                  )}
                 </Button>
               ))}
             </div>
