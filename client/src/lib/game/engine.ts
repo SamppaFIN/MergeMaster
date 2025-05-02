@@ -17,6 +17,7 @@ export interface GameState {
   moves: number;
   maxMoves: number;
   powerup: PowerupState;
+  level: number;
 }
 
 export class GameEngine {
@@ -51,7 +52,11 @@ export class GameEngine {
     this.initGame();
   }
 
-  initGame() {
+  // Additional constants for level system
+  static readonly BASE_MAX_MOVES = 50; // Initial moves for level 1
+  static readonly BONUS_MOVE_REDUCTION_PER_LEVEL = 0.1; // Bonus moves are reduced by 10% per level
+  
+  initGame(level = 1) {
     this.state = {
       score: 0,
       items: [],
@@ -60,13 +65,14 @@ export class GameEngine {
       gameOver: false,
       won: false,
       moves: 0,
-      maxMoves: GameEngine.MAX_MOVES,
+      maxMoves: GameEngine.BASE_MAX_MOVES,
       powerup: {
         active: false,
         position: null,
         timeLeft: 0,
         mergeCount: 0
-      }
+      },
+      level: level
     };
     this.addInitialItems();
   }
