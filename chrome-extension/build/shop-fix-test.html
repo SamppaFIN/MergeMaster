@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Shop Fix Test</title>
+  <link rel="stylesheet" href="popup.css">
+  <style>
+    body {
+      margin: 20px;
+      font-family: Arial, sans-serif;
+    }
+    
+    #test-container {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    
+    .test-section {
+      margin-bottom: 20px;
+      padding: 15px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+    }
+    
+    button {
+      padding: 8px 16px;
+      background-color: #4285f4;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      margin: 5px;
+    }
+    
+    button:hover {
+      background-color: #3367d6;
+    }
+    
+    button:disabled {
+      background-color: #ccc;
+      cursor: not-allowed;
+    }
+    
+    .log {
+      background-color: #f5f5f5;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      padding: 10px;
+      margin-top: 10px;
+      font-family: monospace;
+      white-space: pre-wrap;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    
+    .result {
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+    
+    .success {
+      background-color: #f6ffed;
+      border: 1px solid #b7eb8f;
+      color: #52c41a;
+    }
+    
+    .error {
+      background-color: #fff2f0;
+      border: 1px solid #ffccc7;
+      color: #ff4d4f;
+    }
+    
+    #shop-items {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    
+    .shop-item {
+      padding: 10px;
+      text-align: center;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+    }
+    
+    .shop-item.insufficient-funds {
+      opacity: 0.5;
+    }
+    
+    .shop-item-emoji {
+      font-size: 24px;
+      display: block;
+      margin-bottom: 5px;
+    }
+    
+    .shop-item-price {
+      font-size: 12px;
+      color: #666;
+    }
+    
+    canvas {
+      border: 1px solid #ccc;
+      margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+  <div id="test-container">
+    <h1>Shop Fix Test</h1>
+    <p>This test verifies that shop items can be purchased and appear on the game grid even when the game is over or won.</p>
+    
+    <div class="test-section">
+      <h2>Test Steps</h2>
+      <button id="setup-test">1. Setup Test (High Score, Game Over)</button>
+      <button id="purchase-item">2. Purchase Shop Item</button>
+      <button id="verify-grid">3. Verify Item Appears on Grid</button>
+      <button id="reset-test">Reset Test</button>
+    </div>
+    
+    <div class="test-section">
+      <h2>Game State</h2>
+      <div id="game-info">
+        <p>Score: <span id="score">0</span></p>
+        <p>Items: <span id="items-count">0</span></p>
+        <p>Game Over: <span id="game-over">false</span></p>
+        <p>Won: <span id="won">false</span></p>
+      </div>
+    </div>
+    
+    <div class="test-section">
+      <h2>Game Canvas</h2>
+      <canvas id="game-canvas" width="300" height="300"></canvas>
+    </div>
+    
+    <div class="test-section">
+      <h2>Shop</h2>
+      <div id="shop">
+        <div id="shop-items"></div>
+      </div>
+    </div>
+    
+    <div class="test-section">
+      <h2>Test Results</h2>
+      <div id="test-results"></div>
+    </div>
+    
+    <div class="test-section">
+      <h2>Debug Log</h2>
+      <div id="debug-log" class="log">Test ready...</div>
+      <button id="clear-log">Clear Log</button>
+    </div>
+  </div>
+
+  <script src="game/engine.js"></script>
+  <script src="game/renderer.js"></script>
+  <script>
+    let engine, renderer;
+    const debugLog = document.getElementById('debug-log');
+    const testResults = document.getElementById('test-results');
+    
+    function log(message) {
+      console.log(message);
+      debugLog.textContent += `[${new Date().toISOString().split('T')[1].split('.')[0]}] ${message}\n`;
+      debugLog.scrollTop = debugLog.scrollHeight;
+    }
+    
+    function showResult(message, success) {
+      const resultDiv = document.createElement('div');
+      resultDiv.className = `result ${success ? 'success' : 'error'}`;
+      resultDiv.textContent = message;
+      testResults.appendChild(resultDiv);
+      testResults.scrollTop = testResults.scrollHeight;
+    }
+    
+    function updateGameInfo() {
+      if (!engine) return;
+      const state = engine.getState();
+      document.getElementById('score').textContent = state.score;
+      document.getElementById('items-count').textContent = state.items.length;
+      document.getElementById('game-over').textContent = state.gameOver;
+      document.getElementById('won').textContent = state.won;
+    }
+    
+    function renderShopItems() {
+      if (!engine) return;
+      
+      const shopItemsContainer = document.getElementById('shop-items');
+      const shopItems = engine.getShopItems();
+      const state = engine.getState();
+      
+      shopItemsContainer.innerHTML = '';
+      
+      shopItems.forEach(item => {
+        const button = document.createElement('button');
+        button.className = 'shop-item';
+        button.innerHTML = `
+          <div class="shop-item-content">
+            <span class="shop-item-emoji">${item.emoji}</span>
+            <span class="shop-item-price">${item.price} pts</span>
+          </div>
+        `;
+        
+        // Disable button if player doesn't have enough points
+        if (state.score < item.price) {
+          button.disabled = true;
+          button.classList.add('insufficient-funds');
+        }
+        
+        button.addEventListener('click', () => {
+          log(`Shop item clicked: Level ${item.level}, Price ${item.price}`);
+          
+          const canAfford = engine.getState().score >= item.price;
+          log(`Can afford: ${canAfford}`);
+          
+          if (canAfford && engine.purchaseCar(item.level)) {
+            log('Purchase successful!');
+            const newState = engine.getState();
+            log(`New score: ${newState.score}`);
+            log(`Items count: ${newState.items.length}`);
+            
+            // Update UI and render
+            updateGameInfo();
+            renderShopItems();
+            renderer.render(newState);
+            
+            showResult(`Successfully purchased ${item.emoji} for ${item.price} points!`, true);
+          } else {
+            log('Purchase failed');
+            showResult('Purchase failed - insufficient funds or no space', false);
+          }
+        });
+        
+        shopItemsContainer.appendChild(button);
+      });
+    }
+    
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+      const canvas = document.getElementById('game-canvas');
+      engine = new GameEngine();
+      renderer = new GameRenderer(canvas);
+      
+      updateGameInfo();
+      renderShopItems();
+      renderer.render(engine.getState());
+      
+      log('Test initialized');
+    });
+    
+    // Test Step 1: Setup test conditions
+    document.getElementById('setup-test').addEventListener('click', () => {
+      log('=== STEP 1: SETTING UP TEST CONDITIONS ===');
+      
+      // Set high score
+      engine.state.score = 5000;
+      log('Set score to 5000');
+      
+      // Set game to over state
+      engine.state.gameOver = true;
+      engine.state.moves = engine.state.maxMoves;
+      log('Set game to over state');
+      
+      updateGameInfo();
+      renderShopItems();
+      renderer.render(engine.getState());
+      
+      showResult('Test setup complete - Game is over with high score', true);
+      log('Setup complete');
+    });
+    
+    // Test Step 2: Purchase item
+    document.getElementById('purchase-item').addEventListener('click', () => {
+      log('=== STEP 2: PURCHASING SHOP ITEM ===');
+      
+      const state = engine.getState();
+      log(`Current state: Score=${state.score}, Items=${state.items.length}, GameOver=${state.gameOver}`);
+      
+      // Try to purchase level 1 car
+      const success = engine.purchaseCar(1);
+      log(`Purchase attempt result: ${success}`);
+      
+      if (success) {
+        const newState = engine.getState();
+        log(`After purchase: Score=${newState.score}, Items=${newState.items.length}`);
+        
+        updateGameInfo();
+        renderShopItems();
+        renderer.render(newState);
+        
+        showResult('Item purchased successfully!', true);
+      } else {
+        showResult('Purchase failed', false);
+      }
+    });
+    
+    // Test Step 3: Verify grid
+    document.getElementById('verify-grid').addEventListener('click', () => {
+      log('=== STEP 3: VERIFYING ITEM ON GRID ===');
+      
+      const state = engine.getState();
+      log(`Current items count: ${state.items.length}`);
+      
+      if (state.items.length > 0) {
+        log('Items found on grid:');
+        state.items.forEach((item, idx) => {
+          log(`  Item ${idx}: Level ${item.level} at (${item.x}, ${item.y})`);
+        });
+        
+        showResult(`SUCCESS: ${state.items.length} items visible on grid!`, true);
+      } else {
+        showResult('FAILED: No items found on grid', false);
+      }
+      
+      // Force render to make sure everything is visible
+      renderer.render(state);
+    });
+    
+    // Reset test
+    document.getElementById('reset-test').addEventListener('click', () => {
+      engine.resetGame();
+      updateGameInfo();
+      renderShopItems();
+      renderer.render(engine.getState());
+      testResults.innerHTML = '';
+      debugLog.textContent = 'Test reset...\n';
+      log('Test reset complete');
+    });
+    
+    // Clear log
+    document.getElementById('clear-log').addEventListener('click', () => {
+      debugLog.textContent = '';
+      testResults.innerHTML = '';
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Shop Debug Test</title>
+  <link rel="stylesheet" href="popup.css">
+  <style>
+    body {
+      margin: 20px;
+      font-family: Arial, sans-serif;
+    }
+    
+    #debug-container {
+      max-width: 400px;
+      margin: 0 auto;
+    }
+    
+    .debug-section {
+      margin-bottom: 20px;
+      padding: 15px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+    }
+    
+    button {
+      padding: 8px 16px;
+      background-color: #4285f4;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      margin: 5px;
+    }
+    
+    button:hover {
+      background-color: #3367d6;
+    }
+    
+    .log {
+      background-color: #f5f5f5;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      padding: 10px;
+      margin-top: 10px;
+      font-family: monospace;
+      white-space: pre-wrap;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+  <div id="debug-container">
+    <h1>Shop Debug Test</h1>
+    
+    <div class="debug-section">
+      <h2>Debug Shop Functionality</h2>
+      <p>This debug page helps identify issues with the shop functionality.</p>
+      <button id="init-debug">Initialize Debug</button>
+      <button id="test-render">Test Shop Rendering</button>
+      <button id="test-click">Test Shop Click</button>
+      <div id="debug-log" class="log">Logs will appear here...</div>
+    </div>
+    
+    <!-- Hidden elements for testing -->
+    <div id="shop" style="display: none;">
+      <h3>Shop</h3>
+      <div id="shop-items"></div>
+    </div>
+    
+    <div id="score-display" style="display: none;">
+      Score: <span id="score-value">0</span>
+    </div>
+  </div>
+
+  <script src="game/engine.js"></script>
+  <script src="game/renderer.js"></script>
+  <script src="game/storage.js"></script>
+  <script>
+    // Debug logger
+    const debugLog = document.getElementById('debug-log');
+    function log(message) {
+      console.log(message);
+      debugLog.textContent += `${new Date().toISOString()}: ${message}\n`;
+      debugLog.scrollTop = debugLog.scrollHeight;
+    }
+    
+    let engine;
+    
+    // Initialize debug
+    document.getElementById('init-debug').addEventListener('click', () => {
+      try {
+        log('Initializing debug...');
+        engine = new GameEngine();
+        log('Game engine initialized');
+        log(`Initial score: ${engine.getState().score}`);
+      } catch (error) {
+        log(`Error initializing: ${error.message}`);
+      }
+    });
+    
+    // Render shop items function (copied from popup.js with added logging)
+    function renderShopItems() {
+      log('renderShopItems called');
+      const shopItemsContainer = document.getElementById('shop-items');
+      log(`Shop items container found: ${!!shopItemsContainer}`);
+      if (!shopItemsContainer) return;
+      
+      const shopItems = engine.getShopItems();
+      const state = engine.getState();
+      log(`Shop items to render: ${shopItems.length}`);
+      log(`Current score: ${state.score}`);
+      
+      shopItemsContainer.innerHTML = '';
+      
+      shopItems.forEach((item, index) => {
+        log(`Creating button for item ${index}: level ${item.level}, price ${item.price}`);
+        const button = document.createElement('button');
+        button.className = 'shop-item';
+        button.innerHTML = `
+          <div class="shop-item-content">
+            <span class="shop-item-emoji">${item.emoji}</span>
+            <span class="shop-item-price">${item.price} pts</span>
+          </div>
+        `;
+        
+        // Disable button if player doesn't have enough points or game is over
+        if (state.score < item.price || state.gameOver || state.won) {
+          button.disabled = true;
+          if (state.score < item.price) {
+            button.classList.add('insufficient-funds');
+          }
+        }
+        
+        button.addEventListener('click', () => {
+          log(`Shop item clicked: level ${item.level}, price ${item.price}`);
+          log(`Current score before purchase: ${engine.getState().score}`);
+          
+          // Check if we can afford the item
+          const canAfford = engine.getState().score >= item.price;
+          log(`Can afford item: ${canAfford}`);
+          
+          if (canAfford && engine.purchaseCar(item.level)) {
+            log('Purchase successful');
+            // Log the state after purchase
+            const newState = engine.getState();
+            log(`Score after purchase: ${newState.score}`);
+            
+            // Update UI after purchase
+            updateUI(newState);
+            renderShopItems();
+            log('UI updated after purchase');
+          } else {
+            log('Purchase failed');
+            // Log why it failed
+            const state = engine.getState();
+            log(`Purchase failure details: score=${state.score}, required=${item.price}, affordable=${state.score >= item.price}`);
+          }
+        });
+        
+        shopItemsContainer.appendChild(button);
+        log(`Button added to container for item ${index}`);
+      });
+      
+      log(`Shop items rendered: ${shopItemsContainer.children.length} buttons`);
+    }
+    
+    // Update UI function (simplified version)
+    function updateUI(state) {
+      document.getElementById('score-value').textContent = state.score;
+      renderShopItems();
+    }
+    
+    // Test rendering
+    document.getElementById('test-render').addEventListener('click', () => {
+      try {
+        log('Testing shop rendering...');
+        if (!engine) {
+          log('Engine not initialized. Please click "Initialize Debug" first.');
+          return;
+        }
+        renderShopItems();
+        const shopItems = document.getElementById('shop-items');
+        log(`Render test complete. Shop items container has ${shopItems.children.length} children.`);
+      } catch (error) {
+        log(`Error in render test: ${error.message}`);
+      }
+    });
+    
+    // Test click
+    document.getElementById('test-click').addEventListener('click', () => {
+      try {
+        log('Testing shop click...');
+        if (!engine) {
+          log('Engine not initialized. Please click "Initialize Debug" first.');
+          return;
+        }
+        
+        // Render items first
+        renderShopItems();
+        
+        // Try to click the first item
+        const shopItems = document.getElementById('shop-items');
+        if (shopItems.children.length > 0) {
+          log(`Clicking first shop item...`);
+          shopItems.children[0].click();
+        } else {
+          log('No shop items to click');
+        }
+      } catch (error) {
+        log(`Error in click test: ${error.message}`);
+      }
+    });
+  </script>
+</body>
+</html>

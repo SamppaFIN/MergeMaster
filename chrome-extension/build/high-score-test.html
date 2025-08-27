@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>High Score Shop Test</title>
+  <link rel="stylesheet" href="popup.css">
+  <style>
+    body {
+      margin: 20px;
+      font-family: Arial, sans-serif;
+    }
+    
+    #test-container {
+      max-width: 500px;
+      margin: 0 auto;
+    }
+    
+    .test-section {
+      margin-bottom: 20px;
+      padding: 15px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+    }
+    
+    button {
+      padding: 8px 16px;
+      background-color: #4285f4;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      margin: 5px;
+    }
+    
+    button:hover {
+      background-color: #3367d6;
+    }
+    
+    .log {
+      background-color: #f5f5f5;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      padding: 10px;
+      margin-top: 10px;
+      font-family: monospace;
+      white-space: pre-wrap;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+  <div id="test-container">
+    <h1>High Score Shop Test</h1>
+    
+    <div class="test-section">
+      <h2>Test Controls</h2>
+      <button id="init-with-high-score">Initialize with 5000 Score</button>
+      <button id="click-first-item">Click First Shop Item</button>
+      <button id="check-final-state">Check Final State</button>
+    </div>
+    
+    <div class="test-section">
+      <h2>Debug Log</h2>
+      <div id="debug-log" class="log">Logs will appear here...</div>
+      <button id="clear-log">Clear Log</button>
+    </div>
+    
+    <!-- Game elements -->
+    <div id="game-container">
+      <div id="game-header">
+        <div id="score-display">Score: <span id="score-value">0</span></div>
+        <div id="moves-display">Moves: <span id="moves-value">0</span>/<span id="max-moves-value">30</span></div>
+      </div>
+      
+      <canvas id="game-canvas" width="300" height="300"></canvas>
+      
+      <div id="shop">
+        <h3>Shop</h3>
+        <div id="shop-items"></div>
+      </div>
+      
+      <div id="game-status"></div>
+    </div>
+  </div>
+
+  <script src="game/engine.js"></script>
+  <script src="game/renderer.js"></script>
+  <script src="game/input.js"></script>
+  <script src="game/storage.js"></script>
+  <script src="popup.js"></script>
+  <script>
+    // Debug logger
+    const debugLog = document.getElementById('debug-log');
+    
+    function log(message) {
+      console.log(message);
+      debugLog.textContent += `[${new Date().toISOString().split('T')[1].split('.')[0]}] ${message}\n`;
+      debugLog.scrollTop = debugLog.scrollHeight;
+    }
+    
+    function clearLog() {
+      debugLog.textContent = '';
+    }
+    
+    document.getElementById('clear-log').addEventListener('click', clearLog);
+    
+    // Override the DOMContentLoaded event to initialize with high score
+    document.getElementById('init-with-high-score').addEventListener('click', () => {
+      log('Initializing with high score...');
+      
+      // Clear any existing event listeners
+      document.removeEventListener('DOMContentLoaded', arguments.callee);
+      
+      // Manually initialize with high score
+      initializeWithHighScore();
+    });
+    
+    function initializeWithHighScore() {
+      log('Starting initialization with high score...');
+      
+      // Import storage
+      const storage = window.storage;
+      if (!storage) {
+        log('Storage not available');
+        return;
+      }
+      
+      log('Storage initialized');
+      
+      // Get DOM elements
+      const canvas = document.getElementById('game-canvas');
+      const scoreValue = document.getElementById('score-value');
+      const movesValue = document.getElementById('moves-value');
+      const maxMovesValue = document.getElementById('max-moves-value');
+      const gameStatus = document.getElementById('game-status');
+      
+      log('DOM elements found');
+      
+      // Initialize game components
+      window.engine = new GameEngine();
+      log('Game engine initialized');
+      
+      // Set high score
+      window.engine.state.score = 5000;
+      log(`Score set to: ${window.engine.getState().score}`);
+      
+      window.renderer = new GameRenderer(canvas);
+      log('Renderer initialized');
+      
+      window.inputHandler = new InputHandler(canvas, window.engine, window.renderer);
+      log('Input handler initialized');
+      
+      // Set max moves display
+      maxMovesValue.textContent = window.engine.state.maxMoves;
+      
+      // Render shop items
+      log('Rendering shop items...');
+      renderShopItems();
+      
+      // Update score display
+      scoreValue.textContent = window.engine.state.score;
+      
+      log('Initialization with high score complete');
+    }
+    
+    // Click first item
+    document.getElementById('click-first-item').addEventListener('click', () => {
+      const shopItems = document.getElementById('shop-items');
+      if (!shopItems || shopItems.children.length === 0) {
+        log('No shop items rendered');
+        return;
+      }
+      
+      log('Clicking first shop item...');
+      shopItems.children[0].click();
+    });
+    
+    // Check final state
+    document.getElementById('check-final-state').addEventListener('click', () => {
+      if (!window.engine) {
+        log('Engine not initialized');
+        return;
+      }
+      
+      const state = window.engine.getState();
+      log('=== FINAL GAME STATE ===');
+      log(`Score: ${state.score}`);
+      log(`Items count: ${state.items.length}`);
+      log(`Items: ${JSON.stringify(state.items)}`);
+      log('=== END FINAL STATE ===');
+    });
+    
+    // Override renderShopItems to add more logging
+    const originalRenderShopItems = renderShopItems;
+    window.renderShopItems = function() {
+      log('renderShopItems called');
+      originalRenderShopItems();
+    };
+    
+    log('High score test page loaded. Click "Initialize with 5000 Score" to begin.');
+  </script>
+</body>
+</html>

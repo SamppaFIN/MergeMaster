@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Chrome Extension Debug Test</title>
+</head>
+<body>
+  <h1>Chrome Extension Debug Test</h1>
+  <p>This page helps test if the Chrome extension is working correctly.</p>
+  
+  <h2>Test Steps:</h2>
+  <ol>
+    <li>Open Chrome Developer Tools (F12 or right-click and select "Inspect")</li>
+    <li>Go to the Console tab</li>
+    <li>Reload the extension in chrome://extensions</li>
+    <li>Click the extension icon to open the popup</li>
+    <li>Check the console for any error messages</li>
+    <li>Click the "Reset Game" button and verify it works</li>
+  </ol>
+  
+  <h2>Expected Console Output:</h2>
+  <ul>
+    <li>"DOM content loaded"</li>
+    <li>"Storage initialized"</li>
+    <li>"Initializing game components"</li>
+    <li>"Game engine initialized"</li>
+    <li>"Renderer initialized"</li>
+    <li>"Input handler initialized"</li>
+  </ul>
+  
+  <h2>Common Issues and Solutions:</h2>
+  <ul>
+    <li>If you see "Storage not available", make sure storage.js is loaded before popup.js</li>
+    <li>If you see "Required DOM elements not found", check that popup.html has all required elements</li>
+    <li>If the game doesn't render, check for canvas context errors</li>
+  </ul>
+  
+  <script>
+    // This is just a placeholder script
+    console.log('Debug test page loaded');
+  </script>
+</body>
+</html>

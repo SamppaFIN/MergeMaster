@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Chrome Extension Test</title>
+</head>
+<body>
+  <h1>Chrome Extension Test</h1>
+  <p>If you can see this page, the extension structure is correctly set up.</p>
+  <p>Check the console for any JavaScript errors.</p>
+  
+  <script>
+    // Test localStorage functionality
+    try {
+      localStorage.setItem('test', 'test-value');
+      const value = localStorage.getItem('test');
+      console.log('localStorage test:', value === 'test-value' ? 'PASSED' : 'FAILED');
+      localStorage.removeItem('test');
+    } catch (e) {
+      console.error('localStorage test failed:', e);
+    }
+    
+    // Test that all game files can be loaded
+    const gameFiles = [
+      'game/engine.js',
+      'game/renderer.js',
+      'game/input.js',
+      'game/storage.js'
+    ];
+    
+    gameFiles.forEach(file => {
+      fetch(file)
+        .then(response => {
+          if (response.ok) {
+            console.log(`File test ${file}: PASSED`);
+          } else {
+            console.error(`File test ${file}: FAILED - ${response.status}`);
+          }
+        })
+        .catch(error => {
+          console.error(`File test ${file}: FAILED - ${error}`);
+        });
+    });
+  </script>
+</body>
+</html>

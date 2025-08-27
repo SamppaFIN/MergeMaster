@@ -1,0 +1,210 @@
+body {
+  margin: 0;
+  padding: 10px;
+  font-family: Arial, sans-serif;
+  width: 320px; /* Chrome popup width */
+  background-color: #f5f5f5;
+}
+
+#game-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+#game-header {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  font-weight: bold;
+  font-size: 14px;
+}
+
+#game-canvas {
+  border: 2px solid #ddd;
+  border-radius: 4px;
+  background-color: white;
+  touch-action: none; /* Prevent default touch actions */
+}
+
+#game-controls {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+#reset-button {
+  padding: 8px 16px;
+  background-color: #4285f4;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+#reset-button:hover {
+  background-color: #3367d6;
+}
+
+#game-status {
+  font-weight: bold;
+  text-align: center;
+  min-height: 20px;
+}
+
+#high-scores {
+  width: 100%;
+  background-color: white;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  padding: 10px;
+}
+
+#high-scores h3 {
+  margin: 0 0 10px 0;
+  text-align: center;
+  color: #333;
+}
+
+#scores-list {
+  list-style-type: none;
+  padding: 0;
+  margin: 0;
+}
+
+.score-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.score-item:last-child {
+  border-bottom: none;
+}
+
+.rank {
+  font-weight: bold;
+  color: #4285f4;
+}
+
+.player {
+  flex-grow: 1;
+  margin: 0 10px;
+}
+
+.points {
+  font-weight: bold;
+}
+
+#submit-score {
+  width: 100%;
+  background-color: white;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  padding: 10px;
+  text-align: center;
+}
+
+#submit-score h3 {
+  margin: 0 0 10px 0;
+  color: #333;
+}
+
+#player-name {
+  width: 100%;
+  padding: 8px;
+  margin-bottom: 10px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  box-sizing: border-box;
+}
+
+#submit-score-button {
+  padding: 8px 16px;
+  background-color: #34a853;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+#submit-score-button:hover {
+  background-color: #2d9946;
+}
+
+.hidden {
+  display: none;
+}
+
+.won {
+  color: #34a853;
+}
+
+.game-over {
+  color: #ea4335;
+}
+
+#shop {
+  width: 100%;
+  background-color: white;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  padding: 10px;
+}
+
+#shop h3 {
+  margin: 0 0 10px 0;
+  text-align: center;
+  color: #333;
+}
+
+#shop-items {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.shop-item {
+  padding: 8px;
+  background-color: #f8f9fa;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.2s ease;
+}
+
+.shop-item:hover:not(:disabled) {
+  background-color: #e9ecef;
+  transform: translateY(-2px);
+}
+
+.shop-item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.shop-item.insufficient-funds {
+  background-color: #fce8e6;
+}
+
+.shop-item-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.shop-item-emoji {
+  font-size: 24px;
+}
+
+.shop-item-price {
+  font-size: 12px;
+  font-weight: bold;
+  color: #5f6368;
+}

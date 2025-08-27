@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Simple Shop Test</title>
+  <link rel="stylesheet" href="popup.css">
+  <style>
+    body {
+      margin: 20px;
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+    }
+    
+    .test-section {
+      margin-bottom: 20px;
+      padding: 15px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+    }
+    
+    button {
+      padding: 8px 16px;
+      background-color: #4285f4;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      margin: 5px;
+    }
+    
+    button:hover {
+      background-color: #3367d6;
+    }
+    
+    #shop-items {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+    
+    .shop-item {
+      padding: 15px;
+      text-align: center;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+      background: white;
+    }
+    
+    .shop-item-emoji {
+      font-size: 32px;
+      display: block;
+      margin-bottom: 8px;
+    }
+    
+    .shop-item-price {
+      font-size: 14px;
+      color: #666;
+    }
+    
+    canvas {
+      border: 2px solid #333;
+      margin: 10px 0;
+    }
+    
+    .game-info {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 10px 0;
+    }
+    
+    .info-box {
+      padding: 10px;
+      background: #f0f0f0;
+      border-radius: 4px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <h1>🚗 Simple Shop Test</h1>
+  <p><strong>Instructions:</strong> Click any shop item below and it should immediately appear on the game grid!</p>
+  
+  <div class="test-section">
+    <h2>🎮 Game Grid</h2>
+    <canvas id="game-canvas" width="300" height="300"></canvas>
+    
+    <div class="game-info">
+      <div class="info-box">
+        <strong>Items on Grid</strong><br>
+        <span id="items-count">0</span>
+      </div>
+      <div class="info-box">
+        <strong>Score</strong><br>
+        <span id="score">0</span>
+      </div>
+      <div class="info-box">
+        <strong>Game Over</strong><br>
+        <span id="game-over">false</span>
+      </div>
+      <div class="info-box">
+        <strong>Won</strong><br>
+        <span id="won">false</span>
+      </div>
+    </div>
+  </div>
+  
+  <div class="test-section">
+    <h2>🛒 Shop - Click to Add Items</h2>
+    <div id="shop-items"></div>
+  </div>
+  
+  <div class="test-section">
+    <h2>🔧 Test Controls</h2>
+    <button onclick="clearGrid()">Clear All Items</button>
+    <button onclick="fillGrid()">Fill Grid (Test)</button>
+    <button onclick="setGameOver()">Set Game Over</button>
+    <button onclick="resetGame()">Reset Game</button>
+  </div>
+
+  <script src="game/engine.js"></script>
+  <script src="game/renderer.js"></script>
+  <script>
+    let engine, renderer;
+    
+    function updateDisplay() {
+      if (!engine) return;
+      const state = engine.getState();
+      document.getElementById('items-count').textContent = state.items.length;
+      document.getElementById('score').textContent = state.score;
+      document.getElementById('game-over').textContent = state.gameOver;
+      document.getElementById('won').textContent = state.won;
+      
+      if (renderer) {
+        renderer.render(state);
+      }
+    }
+    
+    function renderShopItems() {
+      if (!engine) return;
+      
+      const shopItemsContainer = document.getElementById('shop-items');
+      const shopItems = engine.getShopItems();
+      
+      shopItemsContainer.innerHTML = '';
+      
+      shopItems.forEach(item => {
+        const button = document.createElement('button');
+        button.className = 'shop-item';
+        button.innerHTML = `
+          <span class="shop-item-emoji">${item.emoji}</span>
+          <span class="shop-item-price">Level ${item.level}</span>
+        `;
+        
+        button.addEventListener('click', () => {
+          console.log('Shop item clicked:', item);
+          
+          // Simply add the item to the grid (free purchase)
+          const success = engine.purchaseCar(item.level, true);
+          
+          if (success) {
+            console.log('Item added to grid successfully');
+            updateDisplay();
+          } else {
+            console.log('Failed to add item - grid might be full');
+            alert('Grid is full! Clear some items first.');
+          }
+        });
+        
+        shopItemsContainer.appendChild(button);
+      });
+    }
+    
+    // Test functions
+    function clearGrid() {
+      engine.state.items = [];
+      updateDisplay();
+      console.log('Grid cleared');
+    }
+    
+    function fillGrid() {
+      // Add items to test full grid
+      for (let i = 0; i < 10; i++) {
+        engine.purchaseCar(1, true);
+      }
+      updateDisplay();
+      console.log('Added 10 items to test');
+    }
+    
+    function setGameOver() {
+      engine.state.gameOver = true;
+      engine.state.moves = engine.state.maxMoves;
+      updateDisplay();
+      console.log('Game set to over');
+    }
+    
+    function resetGame() {
+      engine.resetGame();
+      updateDisplay();
+      console.log('Game reset');
+    }
+    
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+      const canvas = document.getElementById('game-canvas');
+      engine = new GameEngine();
+      renderer = new GameRenderer(canvas);
+      
+      updateDisplay();
+      renderShopItems();
+      
+      console.log('Simple shop test initialized');
+      console.log('Click any shop item to add it to the grid!');
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Core Functionality Test</title>
+  <style>
+    body {
+      margin: 20px;
+      font-family: Arial, sans-serif;
+    }
+    
+    #test-container {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    
+    .test-section {
+      margin-bottom: 20px;
+      padding: 15px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+    }
+    
+    button {
+      padding: 8px 16px;
+      background-color: #4285f4;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      margin: 5px;
+    }
+    
+    button:hover {
+      background-color: #3367d6;
+    }
+    
+    .log {
+      background-color: #f5f5f5;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      padding: 10px;
+      margin-top: 10px;
+      font-family: monospace;
+      white-space: pre-wrap;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    
+    .result {
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+    
+    .success {
+      background-color: #f6ffed;
+      border: 1px solid #b7eb8f;
+      color: #52c41a;
+    }
+    
+    .error {
+      background-color: #fff2f0;
+      border: 1px solid #ffccc7;
+      color: #ff4d4f;
+    }
+  </style>
+</head>
+<body>
+  <div id="test-container">
+    <h1>Core Functionality Test</h1>
+    
+    <div class="test-section">
+      <h2>Step-by-Step Test</h2>
+      <button id="test-1">Test 1: Engine Initialization</button>
+      <button id="test-2">Test 2: Set High Score</button>
+      <button id="test-3">Test 3: Direct purchaseCar Call</button>
+      <button id="test-4">Test 4: Check State After Purchase</button>
+      <button id="test-5">Test 5: Render Shop Items</button>
+      <button id="test-6">Test 6: Simulate Click Event</button>
+    </div>
+    
+    <div class="test-section">
+      <h2>Test Results</h2>
+      <div id="test-results"></div>
+    </div>
+    
+    <div class="test-section">
+      <h2>Debug Log</h2>
+      <div id="debug-log" class="log">Logs will appear here...</div>
+      <button id="clear-log">Clear Log</button>
+    </div>
+  </div>
+
+  <script src="game/engine.js"></script>
+  <script>
+    // Debug logger
+    const debugLog = document.getElementById('debug-log');
+    const testResults = document.getElementById('test-results');
+    
+    function log(message) {
+      console.log(message);
+      debugLog.textContent += `[${new Date().toISOString().split('T')[1].split('.')[0]}] ${message}\n`;
+      debugLog.scrollTop = debugLog.scrollHeight;
+    }
+    
+    function showResult(message, success) {
+      const resultDiv = document.createElement('div');
+      resultDiv.className = `result ${success ? 'success' : 'error'}`;
+      resultDiv.textContent = message;
+      testResults.appendChild(resultDiv);
+      testResults.scrollTop = testResults.scrollHeight;
+    }
+    
+    function clearLog() {
+      debugLog.textContent = '';
+      testResults.innerHTML = '';
+    }
+    
+    document.getElementById('clear-log').addEventListener('click', clearLog);
+    
+    let engine;
+    
+    // Test 1: Engine Initialization
+    document.getElementById('test-1').addEventListener('click', () => {
+      log('Test 1: Engine Initialization');
+      try {
+        engine = new GameEngine();
+        log('Engine initialized successfully');
+        log(`Initial state - Score: ${engine.getState().score}, Items: ${engine.getState().items.length}`);
+        showResult('Test 1 PASSED: Engine initialized successfully', true);
+      } catch (error) {
+        log(`Error initializing engine: ${error.message}`);
+        showResult(`Test 1 FAILED: ${error.message}`, false);
+      }
+    });
+    
+    // Test 2: Set High Score
+    document.getElementById('test-2').addEventListener('click', () => {
+      if (!engine) {
+        log('Test 2: Engine not initialized');
+        showResult('Test 2 FAILED: Engine not initialized', false);
+        return;
+      }
+      
+      log('Test 2: Setting high score');
+      engine.state.score = 5000;
+      log(`Score set to: ${engine.getState().score}`);
+      showResult('Test 2 PASSED: Score set to 5000', true);
+    });
+    
+    // Test 3: Direct purchaseCar Call
+    document.getElementById('test-3').addEventListener('click', () => {
+      if (!engine) {
+        log('Test 3: Engine not initialized');
+        showResult('Test 3 FAILED: Engine not initialized', false);
+        return;
+      }
+      
+      log('Test 3: Direct purchaseCar(1) call');
+      log(`State before purchase - Score: ${engine.getState().score}, Items: ${engine.getState().items.length}`);
+      
+      const result = engine.purchaseCar(1);
+      log(`purchaseCar(1) returned: ${result}`);
+      
+      if (result) {
+        log('Purchase successful');
+        showResult('Test 3 PASSED: purchaseCar(1) returned true', true);
+      } else {
+        log('Purchase failed');
+        showResult('Test 3 FAILED: purchaseCar(1) returned false', false);
+      }
+    });
+    
+    // Test 4: Check State After Purchase
+    document.getElementById('test-4').addEventListener('click', () => {
+      if (!engine) {
+        log('Test 4: Engine not initialized');
+        showResult('Test 4 FAILED: Engine not initialized', false);
+        return;
+      }
+      
+      const state = engine.getState();
+      log('Test 4: Checking state after purchase');
+      log(`Score: ${state.score}`);
+      log(`Items count: ${state.items.length}`);
+      
+      // Show all items
+      state.items.forEach((item, idx) => {
+        log(`  Item ${idx}: Level ${item.level} at (${item.x}, ${item.y})`);
+      });
+      
+      if (state.items.length > 0) {
+        showResult(`Test 4 PASSED: ${state.items.length} items in game state`, true);
+      } else {
+        showResult('Test 4 FAILED: No items in game state', false);
+      }
+    });
+    
+    // Test 5: Render Shop Items
+    document.getElementById('test-5').addEventListener('click', () => {
+      if (!engine) {
+        log('Test 5: Engine not initialized');
+        showResult('Test 5 FAILED: Engine not initialized', false);
+        return;
+      }
+      
+      log('Test 5: Rendering shop items to DOM');
+      
+      // Create a temporary container
+      const container = document.createElement('div');
+      container.id = 'shop-items';
+      document.body.appendChild(container);
+      
+      const shopItems = engine.getShopItems();
+      const state = engine.getState();
+      
+      container.innerHTML = '';
+      
+      let enabledItems = 0;
+      
+      shopItems.forEach((item, index) => {
+        const button = document.createElement('button');
+        button.className = 'shop-item';
+        button.innerHTML = `
+          <div class="shop-item-content">
+            <span class="shop-item-emoji">${item.emoji}</span>
+            <span class="shop-item-price">${item.price} pts</span>
+          </div>
+        `;
+        
+        // Disable button if player doesn't have enough points or game is over
+        if (state.score < item.price || state.gameOver || state.won) {
+          button.disabled = true;
+        } else {
+          enabledItems++;
+        }
+        
+        // Add click event listener
+        button.addEventListener('click', function() {
+          log(`Shop item clicked: ${item.emoji}`);
+          log(`Calling engine.purchaseCar(${item.level})`);
+          const result = engine.purchaseCar(item.level);
+          log(`purchaseCar returned: ${result}`);
+        });
+        
+        container.appendChild(button);
+      });
+      
+      log(`Shop items rendered: ${container.children.length} buttons (${enabledItems} enabled)`);
+      document.body.removeChild(container);
+      
+      if (enabledItems > 0) {
+        showResult(`Test 5 PASSED: ${enabledItems} shop items enabled`, true);
+      } else {
+        showResult('Test 5 FAILED: No shop items enabled', false);
+      }
+    });
+    
+    // Test 6: Simulate Click Event
+    document.getElementById('test-6').addEventListener('click', () => {
+      if (!engine) {
+        log('Test 6: Engine not initialized');
+        showResult('Test 6 FAILED: Engine not initialized', false);
+        return;
+      }
+      
+      log('Test 6: Simulating click event');
+      
+      // Check state before click
+      const stateBefore = engine.getState();
+      log(`State before click - Score: ${stateBefore.score}, Items: ${stateBefore.items.length}`);
+      
+      // Call purchaseCar directly to simulate what should happen on click
+      log('Calling engine.purchaseCar(1) to simulate click');
+      const purchaseResult = engine.purchaseCar(1);
+      log(`purchaseCar returned: ${purchaseResult}`);
+      
+      // Check state after click
+      const stateAfter = engine.getState();
+      log(`State after click - Score: ${stateAfter.score}, Items: ${stateAfter.items.length}`);
+      
+      if (purchaseResult && stateAfter.items.length > stateBefore.items.length) {
+        log('Click simulation successful - item added to game state');
+        showResult('Test 6 PASSED: Click simulation successful', true);
+      } else {
+        log('Click simulation failed - item not added to game state');
+        showResult('Test 6 FAILED: Click simulation failed', false);
+      }
+    });
+    
+    log('Core functionality test page loaded. Click test buttons to run tests.');
+    showResult('Ready to run tests. Click buttons above to begin.', true);
+  </script>
+</body>
+</html>

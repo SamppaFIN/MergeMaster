@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Comprehensive Shop Debug</title>
+  <link rel="stylesheet" href="popup.css">
+  <style>
+    body {
+      margin: 20px;
+      font-family: Arial, sans-serif;
+    }
+    
+    #debug-container {
+      max-width: 500px;
+      margin: 0 auto;
+    }
+    
+    .debug-section {
+      margin-bottom: 20px;
+      padding: 15px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+    }
+    
+    button {
+      padding: 8px 16px;
+      background-color: #4285f4;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      margin: 5px;
+    }
+    
+    button:hover {
+      background-color: #3367d6;
+    }
+    
+    .log {
+      background-color: #f5f5f5;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      padding: 10px;
+      margin-top: 10px;
+      font-family: monospace;
+      white-space: pre-wrap;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    
+    .step {
+      margin: 10px 0;
+      padding: 10px;
+      border-left: 4px solid #4285f4;
+      background-color: #f8f9fa;
+    }
+    
+    .success {
+      border-left-color: #34a853;
+      background-color: #f6ffed;
+    }
+    
+    .error {
+      border-left-color: #ea4335;
+      background-color: #fff2f0;
+    }
+  </style>
+</head>
+<body>
+  <div id="debug-container">
+    <h1>Comprehensive Shop Debug</h1>
+    
+    <div class="debug-section">
+      <h2>Step-by-Step Debug Process</h2>
+      <div id="debug-steps"></div>
+    </div>
+    
+    <div class="debug-section">
+      <h2>Manual Test Controls</h2>
+      <button id="init-engine">1. Initialize Engine</button>
+      <button id="render-shop">2. Render Shop Items</button>
+      <button id="click-first-item">3. Click First Shop Item</button>
+      <button id="check-state">4. Check Game State</button>
+      <button id="force-render">5. Force Render</button>
+      <button id="clear-log">Clear Log</button>
+    </div>
+    
+    <div class="debug-section">
+      <h2>Debug Log</h2>
+      <div id="debug-log" class="log">Logs will appear here...</div>
+    </div>
+    
+    <!-- Hidden elements for testing -->
+    <div id="shop" style="display: none;">
+      <h3>Shop</h3>
+      <div id="shop-items"></div>
+    </div>
+    
+    <div id="score-display" style="display: none;">
+      Score: <span id="score-value">1000</span>
+    </div>
+    
+    <canvas id="game-canvas" width="300" height="300" style="display: none;"></canvas>
+  </div>
+
+  <script src="game/engine.js"></script>
+  <script src="game/renderer.js"></script>
+  <script>
+    // Debug logger
+    const debugLog = document.getElementById('debug-log');
+    const debugSteps = document.getElementById('debug-steps');
+    
+    function log(message, type = 'info') {
+      console.log(`[${type.toUpperCase()}] ${message}`);
+      debugLog.textContent += `[${new Date().toISOString().split('T')[1].split('.')[0]}] ${type.toUpperCase()}: ${message}\n`;
+      debugLog.scrollTop = debugLog.scrollHeight;
+      
+      // Add to steps display
+      const stepDiv = document.createElement('div');
+      stepDiv.className = `step ${type}`;
+      stepDiv.textContent = `${type.toUpperCase()}: ${message}`;
+      debugSteps.appendChild(stepDiv);
+      debugSteps.scrollTop = debugSteps.scrollHeight;
+    }
+    
+    function clearLog() {
+      debugLog.textContent = '';
+      debugSteps.innerHTML = '';
+    }
+    
+    document.getElementById('clear-log').addEventListener('click', clearLog);
+    
+    let engine, renderer;
+    
+    // Step 1: Initialize Engine
+    document.getElementById('init-engine').addEventListener('click', () => {
+      try {
+        log('Initializing game engine...', 'info');
+        engine = new GameEngine();
+        log('Game engine initialized successfully', 'success');
+        log(`Initial state - Score: ${engine.getState().score}, Items: ${engine.getState().items.length}`, 'info');
+      } catch (error) {
+        log(`Error initializing engine: ${error.message}`, 'error');
+      }
+    });
+    
+    // Step 2: Render Shop Items
+    function renderShopItems() {
+      if (!engine) {
+        log('Engine not initialized. Please click "Initialize Engine" first.', 'error');
+        return;
+      }
+      
+      log('Rendering shop items...', 'info');
+      const shopItemsContainer = document.getElementById('shop-items');
+      if (!shopItemsContainer) {
+        log('Shop items container not found', 'error');
+        return;
+      }
+      
+      const shopItems = engine.getShopItems();
+      const state = engine.getState();
+      
+      log(`Shop items to render: ${shopItems.length}`, 'info');
+      log(`Current score: ${state.score}`, 'info');
+      
+      shopItemsContainer.innerHTML = '';
+      
+      shopItems.forEach((item, index) => {
+        log(`Creating button for item ${index}: level ${item.level}, price ${item.price}`, 'info');
+        const button = document.createElement('button');
+        button.className = 'shop-item';
+        button.innerHTML = `
+          <div class="shop-item-content">
+            <span class="shop-item-emoji">${item.emoji}</span>
+            <span class="shop-item-price">${item.price} pts</span>
+          </div>
+        `;
+        
+        // Disable button if player doesn't have enough points or game is over
+        if (state.score < item.price || state.gameOver || state.won) {
+          button.disabled = true;
+          if (state.score < item.price) {
+            button.classList.add('insufficient-funds');
+          }
+        }
+        
+        // Add unique identifier for debugging
+        button.dataset.level = item.level;
+        button.dataset.price = item.price;
+        
+        button.addEventListener('click', () => {
+          log(`=== SHOP ITEM CLICKED ===`, 'info');
+          log(`Item details - Level: ${item.level}, Price: ${item.price}`, 'info');
+          log(`Current score before purchase: ${engine.getState().score}`, 'info');
+          
+          // Check if we can afford the item
+          const canAfford = engine.getState().score >= item.price;
+          log(`Can afford item: ${canAfford}`, 'info');
+          
+          if (canAfford) {
+            log(`Attempting to purchase car level ${item.level}...`, 'info');
+            const purchaseResult = engine.purchaseCar(item.level);
+            log(`Purchase result: ${purchaseResult}`, purchaseResult ? 'success' : 'error');
+            
+            if (purchaseResult) {
+              log('Purchase successful', 'success');
+              // Log the state after purchase
+              const newState = engine.getState();
+              log(`Score after purchase: ${newState.score}`, 'info');
+              log(`Items count after purchase: ${newState.items.length}`, 'info');
+              
+              // Show all items
+              log(`Items in game state:`, 'info');
+              newState.items.forEach((item, idx) => {
+                log(`  Item ${idx}: Level ${item.level} at (${item.x}, ${item.y})`, 'info');
+              });
+              
+              // Update UI after purchase
+              updateUI(newState);
+              renderShopItems();
+              log('UI updated after purchase', 'success');
+            } else {
+              log('Purchase failed in engine', 'error');
+              // Log why it failed
+              const state = engine.getState();
+              log(`Purchase failure details: score=${state.score}, required=${item.price}, affordable=${state.score >= item.price}`, 'error');
+            }
+          } else {
+            log('Cannot afford item', 'error');
+            // Log why it failed
+            const state = engine.getState();
+            log(`Affordability details: score=${state.score}, required=${item.price}, affordable=${state.score >= item.price}`, 'error');
+          }
+          log(`=== END SHOP ITEM CLICK ===`, 'info');
+        });
+        
+        shopItemsContainer.appendChild(button);
+        log(`Button added to container for item ${index}`, 'info');
+      });
+      
+      log(`Shop items rendered: ${shopItemsContainer.children.length} buttons`, 'success');
+    }
+    
+    document.getElementById('render-shop').addEventListener('click', renderShopItems);
+    
+    // Step 3: Click First Shop Item
+    document.getElementById('click-first-item').addEventListener('click', () => {
+      if (!engine) {
+        log('Engine not initialized. Please click "Initialize Engine" first.', 'error');
+        return;
+      }
+      
+      const shopItems = document.getElementById('shop-items');
+      if (shopItems.children.length === 0) {
+        log('No shop items rendered. Please click "Render Shop Items" first.', 'error');
+        return;
+      }
+      
+      log('Clicking first shop item...', 'info');
+      const firstItem = shopItems.children[0];
+      log(`First item details - Level: ${firstItem.dataset.level}, Price: ${firstItem.dataset.price}`, 'info');
+      firstItem.click();
+    });
+    
+    // Step 4: Check Game State
+    document.getElementById('check-state').addEventListener('click', () => {
+      if (!engine) {
+        log('Engine not initialized. Please click "Initialize Engine" first.', 'error');
+        return;
+      }
+      
+      const state = engine.getState();
+      log('=== CURRENT GAME STATE ===', 'info');
+      log(`Score: ${state.score}`, 'info');
+      log(`Items count: ${state.items.length}`, 'info');
+      log(`Game over: ${state.gameOver}`, 'info');
+      log(`Won: ${state.won}`, 'info');
+      log(`Moves: ${state.moves}`, 'info');
+      
+      log('Items in game state:', 'info');
+      state.items.forEach((item, idx) => {
+        log(`  Item ${idx}: Level ${item.level} at (${item.x}, ${item.y})`, 'info');
+      });
+      log('=== END GAME STATE ===', 'info');
+    });
+    
+    // Step 5: Force Render
+    document.getElementById('force-render').addEventListener('click', () => {
+      if (!engine) {
+        log('Engine not initialized. Please click "Initialize Engine" first.', 'error');
+        return;
+      }
+      
+      if (!renderer) {
+        const canvas = document.getElementById('game-canvas');
+        if (!canvas) {
+          log('Canvas not found', 'error');
+          return;
+        }
+        renderer = new GameRenderer(canvas);
+        log('Renderer initialized', 'info');
+      }
+      
+      const state = engine.getState();
+      log(`Forcing render with ${state.items.length} items`, 'info');
+      renderer.render(state);
+      log('Render completed', 'success');
+    });
+    
+    // Update UI function (simplified version)
+    function updateUI(state) {
+      const scoreElement = document.getElementById('score-value');
+      if (scoreElement) {
+        scoreElement.textContent = state.score;
+        log(`Score UI updated to: ${state.score}`, 'info');
+      }
+      renderShopItems();
+    }
+    
+    log('Debug page loaded. Click "Initialize Engine" to begin.', 'info');
+  </script>
+</body>
+</html>

@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Actual Popup Test</title>
+  <link rel="stylesheet" href="popup.css">
+  <style>
+    body {
+      margin: 20px;
+      font-family: Arial, sans-serif;
+    }
+    
+    #test-container {
+      max-width: 500px;
+      margin: 0 auto;
+    }
+    
+    .test-section {
+      margin-bottom: 20px;
+      padding: 15px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+    }
+    
+    button {
+      padding: 8px 16px;
+      background-color: #4285f4;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      margin: 5px;
+    }
+    
+    button:hover {
+      background-color: #3367d6;
+    }
+    
+    .log {
+      background-color: #f5f5f5;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      padding: 10px;
+      margin-top: 10px;
+      font-family: monospace;
+      white-space: pre-wrap;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+  <div id="test-container">
+    <h1>Actual Popup Test</h1>
+    
+    <div class="test-section">
+      <h2>Test Controls</h2>
+      <button id="init-popup">1. Initialize Actual Popup</button>
+      <button id="set-high-score">2. Set Score to 5000</button>
+      <button id="force-render">3. Force Render Shop</button>
+      <button id="test-click">4. Test Click First Item</button>
+      <button id="check-state">5. Check Final State</button>
+    </div>
+    
+    <div class="test-section">
+      <h2>Debug Log</h2>
+      <div id="debug-log" class="log">Logs will appear here...</div>
+      <button id="clear-log">Clear Log</button>
+    </div>
+    
+    <!-- Game elements (matching popup.html) -->
+    <div id="game-container">
+      <div id="game-header">
+        <div id="score-display">Score: <span id="score-value">0</span></div>
+        <div id="moves-display">Moves: <span id="moves-value">0</span>/<span id="max-moves-value">30</span></div>
+      </div>
+      
+      <canvas id="game-canvas" width="300" height="300"></canvas>
+      
+      <div id="game-controls">
+        <button id="reset-button">Reset Game</button>
+      </div>
+      
+      <div id="shop">
+        <h3>Shop</h3>
+        <div id="shop-items"></div>
+      </div>
+      
+      <div id="game-status"></div>
+      
+      <div id="high-scores">
+        <h3>High Scores</h3>
+        <ul id="scores-list"></ul>
+      </div>
+      
+      <div id="submit-score" class="hidden">
+        <h3>New High Score!</h3>
+        <input type="text" id="player-name" placeholder="Enter your name" maxlength="15">
+        <button id="submit-score-button">Submit Score</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game/engine.js"></script>
+  <script src="game/renderer.js"></script>
+  <script src="game/input.js"></script>
+  <script src="game/storage.js"></script>
+  <script>
+    // Debug logger
+    const debugLog = document.getElementById('debug-log');
+    
+    function log(message) {
+      console.log(message);
+      debugLog.textContent += `[${new Date().toISOString().split('T')[1].split('.')[0]}] ${message}\n`;
+      debugLog.scrollTop = debugLog.scrollHeight;
+    }
+    
+    function clearLog() {
+      debugLog.textContent = '';
+    }
+    
+    document.getElementById('clear-log').addEventListener('click', clearLog);
+    
+    // Expose global variables (matching popup.js)
+    let engine, renderer, inputHandler, animationId, lastTime;
+    let storage;
+    
+    // Step 1: Initialize Actual Popup
+    document.getElementById('init-popup').addEventListener('click', () => {
+      log('Step 1: Initializing actual popup...');
+      
+      try {
+        // Import storage
+        storage = window.storage;
+        if (!storage) {
+          log('Error: Storage not available');
+          return;
+        }
+        log('Storage initialized');
+        
+        // Get DOM elements (matching popup.js)
+        const canvas = document.getElementById('game-canvas');
+        const scoreValue = document.getElementById('score-value');
+        const movesValue = document.getElementById('moves-value');
+        const maxMovesValue = document.getElementById('max-moves-value');
+        const resetButton = document.getElementById('reset-button');
+        const gameStatus = document.getElementById('game-status');
+        const scoresList = document.getElementById('scores-list');
+        const submitScoreSection = document.getElementById('submit-score');
+        const playerNameInput = document.getElementById('player-name');
+        const submitScoreButton = document.getElementById('submit-score-button');
+        
+        log('DOM elements found');
+        
+        // Initialize game components (matching popup.js)
+        engine = new GameEngine();
+        log('Game engine initialized');
+        
+        renderer = new GameRenderer(canvas);
+        log('Renderer initialized');
+        
+        inputHandler = new InputHandler(canvas, engine, renderer);
+        log('Input handler initialized');
+        
+        // Set max moves display
+        maxMovesValue.textContent = engine.state.maxMoves;
+        
+        // Set up event listeners (matching popup.js)
+        if (resetButton) {
+          resetButton.addEventListener('click', resetGame);
+          log('Reset button event listener added');
+        }
+        
+        log('Popup initialization complete');
+      } catch (error) {
+        log(`Error initializing popup: ${error.message}`);
+      }
+    });
+    
+    // Step 2: Set High Score
+    document.getElementById('set-high-score').addEventListener('click', () => {
+      if (!engine) {
+        log('Error: Engine not initialized');
+        return;
+      }
+      
+      log('Step 2: Setting score to 5000...');
+      engine.state.score = 5000;
+      document.getElementById('score-value').textContent = engine.state.score;
+      log(`Score set to: ${engine.getState().score}`);
+    });
+    
+    // Step 3: Force Render Shop
+    document.getElementById('force-render').addEventListener('click', () => {
+      if (!engine) {
+        log('Error: Engine not initialized');
+        return;
+      }
+      
+      log('Step 3: Forcing shop render...');
+      renderShopItems();
+    });
+    
+    // Step 4: Test Click First Item
+    document.getElementById('test-click').addEventListener('click', () => {
+      const shopItems = document.getElementById('shop-items');
+      if (!shopItems || shopItems.children.length === 0) {
+        log('Error: No shop items rendered');
+        return;
+      }
+      
+      log('Step 4: Testing click on first shop item...');
+      const firstItem = shopItems.children[0];
+      log(`First item HTML: ${firstItem.outerHTML}`);
+      log(`First item has click listeners: ${firstItem.hasAttribute('onclick') || firstItem.onclick ? 'Yes' : 'No'}`);
+      
+      // Programmatically click the button
+      firstItem.click();
+    });
+    
+    // Step 5: Check Final State
+    document.getElementById('check-state').addEventListener('click', () => {
+      if (!engine) {
+        log('Error: Engine not initialized');
+        return;
+      }
+      
+      const state = engine.getState();
+      log('=== FINAL STATE ===');
+      log(`Score: ${state.score}`);
+      log(`Items count: ${state.items.length}`);
+      log(`Game over: ${state.gameOver}`);
+      log(`Won: ${state.won}`);
+      
+      log('Items:');
+      state.items.forEach((item, idx) => {
+        log(`  Item ${idx}: Level ${item.level} at (${item.x}, ${item.y})`);
+      });
+      log('=== END STATE ===');
+    });
+    
+    // Copy of renderShopItems function from popup.js with added logging
+    function renderShopItems() {
+      log('renderShopItems called');
+      const shopItemsContainer = document.getElementById('shop-items');
+      log(`Shop items container found: ${!!shopItemsContainer}`);
+      if (!shopItemsContainer) return;
+      
+      const shopItems = engine.getShopItems();
+      const state = engine.getState();
+      
+      log(`Rendering ${shopItems.length} shop items with score ${state.score}`);
+      
+      shopItemsContainer.innerHTML = '';
+      
+      shopItems.forEach((item, index) => {
+        log(`Creating button for item ${index}: ${item.emoji} (Level ${item.level}, Price ${item.price})`);
+        const button = document.createElement('button');
+        button.className = 'shop-item';
+        button.innerHTML = `
+          <div class="shop-item-content">
+            <span class="shop-item-emoji">${item.emoji}</span>
+            <span class="shop-item-price">${item.price} pts</span>
+          </div>
+        `;
+        
+        // Disable button if player doesn't have enough points or game is over
+        if (state.score < item.price || state.gameOver || state.won) {
+          button.disabled = true;
+          if (state.score < item.price) {
+            button.classList.add('insufficient-funds');
+            log(`Item ${index} DISABLED - Cannot afford`);
+          }
+          if (state.gameOver || state.won) {
+            log(`Item ${index} DISABLED - Game over/won`);
+          }
+        } else {
+          log(`Item ${index} ENABLED - Can afford`);
+        }
+        
+        // Add click event listener with detailed logging
+        button.addEventListener('click', function() {
+          log('=== SHOP ITEM CLICK HANDLER CALLED ===');
+          log(`Item clicked: ${item.emoji} (Level ${item.level}, Price ${item.price})`);
+          log(`Current score before purchase: ${engine.getState().score}`);
+          
+          // Check if we can afford the item
+          const canAfford = engine.getState().score >= item.price;
+          log(`Can afford item: ${canAfford}`);
+          
+          if (canAfford && engine.purchaseCar(item.level)) {
+            log('Purchase successful');
+            // Log the state after purchase
+            const newState = engine.getState();
+            log(`State after purchase - Score: ${newState.score}, Items: ${newState.items.length}`);
+            
+            // Update UI after purchase
+            updateUI(newState);
+            renderShopItems();
+            log('UI updated after purchase');
+          } else {
+            log('Purchase failed');
+            // Log why it failed
+            const state = engine.getState();
+            log(`Purchase failure details - Score: ${state.score}, Required: ${item.price}, Affordable: ${state.score >= item.price}`);
+          }
+          log('=== END SHOP ITEM CLICK HANDLER ===');
+        });
+        
+        shopItemsContainer.appendChild(button);
+        log(`Button ${index} added to container`);
+      });
+      
+      log(`Shop items rendered: ${shopItemsContainer.children.length} buttons`);
+    }
+    
+    // Copy of updateUI function from popup.js
+    function updateUI(state) {
+      log(`updateUI called with state - Score: ${state.score}, Items: ${state.items.length}`);
+      // Update score and moves
+      document.getElementById('score-value').textContent = state.score;
+      document.getElementById('moves-value').textContent = state.moves;
+      
+      // Update game status
+      const gameStatus = document.getElementById('game-status');
+      if (gameStatus) {
+        if (state.won) {
+          gameStatus.textContent = '🎉 You won! You created the ultimate vehicle! 🚛';
+          gameStatus.className = 'won';
+        } else if (state.gameOver) {
+          gameStatus.textContent = state.moves >= state.maxMoves 
+            ? `Game Over! Out of moves. Final score: ${state.score}` 
+            : 'Game Over!';
+          gameStatus.className = 'game-over';
+        } else {
+          gameStatus.textContent = '';
+          gameStatus.className = '';
+        }
+      }
+      
+      // Update shop items
+      renderShopItems();
+    }
+    
+    // Copy of resetGame function from popup.js
+    function resetGame() {
+      log('Reset game called');
+      try {
+        if (engine) {
+          engine.resetGame();
+          
+          // Reset UI
+          const gameStatus = document.getElementById('game-status');
+          if (gameStatus) {
+            gameStatus.textContent = '';
+            gameStatus.className = '';
+          }
+          
+          const submitScoreSection = document.getElementById('submit-score');
+          if (submitScoreSection) {
+            submitScoreSection.classList.add('hidden');
+          }
+        }
+      } catch (error) {
+        log(`Error resetting game: ${error.message}`);
+      }
+    }
+    
+    log('Actual popup test page loaded. Click buttons in order to test.');
+  </script>
+</body>
+</html>

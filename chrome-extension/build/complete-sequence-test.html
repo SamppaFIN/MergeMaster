@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Complete Sequence Test</title>
+  <link rel="stylesheet" href="popup.css">
+  <style>
+    body {
+      margin: 20px;
+      font-family: Arial, sans-serif;
+    }
+    
+    #test-container {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    
+    .test-section {
+      margin-bottom: 20px;
+      padding: 15px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+    }
+    
+    button {
+      padding: 8px 16px;
+      background-color: #4285f4;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      margin: 5px;
+    }
+    
+    button:hover {
+      background-color: #3367d6;
+    }
+    
+    .log {
+      background-color: #f5f5f5;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      padding: 10px;
+      margin-top: 10px;
+      font-family: monospace;
+      white-space: pre-wrap;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    
+    .result {
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+    
+    .success {
+      background-color: #f6ffed;
+      border: 1px solid #b7eb8f;
+      color: #52c41a;
+    }
+    
+    .error {
+      background-color: #fff2f0;
+      border: 1px solid #ffccc7;
+      color: #ff4d4f;
+    }
+    
+    #shop-items {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div id="test-container">
+    <h1>Complete Sequence Test</h1>
+    
+    <div class="test-section">
+      <h2>Complete Test Sequence</h2>
+      <button id="run-complete-test">Run Complete Test Sequence</button>
+    </div>
+    
+    <div class="test-section">
+      <h2>Test Progress</h2>
+      <div id="test-progress"></div>
+    </div>
+    
+    <div class="test-section">
+      <h2>Shop Items</h2>
+      <div id="shop">
+        <div id="shop-items"></div>
+      </div>
+    </div>
+    
+    <div class="test-section">
+      <h2>Debug Log</h2>
+      <div id="debug-log" class="log">Logs will appear here...</div>
+      <button id="clear-log">Clear Log</button>
+    </div>
+  </div>
+
+  <script src="game/engine.js"></script>
+  <script>
+    // Debug logger
+    const debugLog = document.getElementById('debug-log');
+    const testProgress = document.getElementById('test-progress');
+    
+    function log(message) {
+      console.log(message);
+      debugLog.textContent += `[${new Date().toISOString().split('T')[1].split('.')[0]}] ${message}\n`;
+      debugLog.scrollTop = debugLog.scrollHeight;
+    }
+    
+    function showProgress(message, success) {
+      const progressDiv = document.createElement('div');
+      progressDiv.className = `result ${success ? 'success' : 'error'}`;
+      progressDiv.textContent = message;
+      testProgress.appendChild(progressDiv);
+      testProgress.scrollTop = testProgress.scrollHeight;
+    }
+    
+    function clearLog() {
+      debugLog.textContent = '';
+      testProgress.innerHTML = '';
+    }
+    
+    document.getElementById('clear-log').addEventListener('click', clearLog);
+    
+    let engine;
+    
+    // Complete test sequence
+    document.getElementById('run-complete-test').addEventListener('click', async () => {
+      log('=== STARTING COMPLETE TEST SEQUENCE ===');
+      testProgress.innerHTML = '';
+      
+      // Step 1: Initialize engine
+      showProgress('Step 1: Initializing engine...', false);
+      try {
+        engine = new GameEngine();
+        log('Engine initialized successfully');
+        showProgress('Step 1: Engine initialized successfully', true);
+      } catch (error) {
+        log(`Error initializing engine: ${error.message}`);
+        showProgress(`Step 1: FAILED - ${error.message}`, false);
+        return;
+      }
+      
+      // Step 2: Set high score
+      showProgress('Step 2: Setting high score...', false);
+      try {
+        engine.state.score = 5000;
+        log(`Score set to: ${engine.getState().score}`);
+        showProgress('Step 2: Score set to 5000', true);
+      } catch (error) {
+        log(`Error setting score: ${error.message}`);
+        showProgress(`Step 2: FAILED - ${error.message}`, false);
+        return;
+      }
+      
+      // Step 3: Render shop items
+      showProgress('Step 3: Rendering shop items...', false);
+      try {
+        renderShopItems();
+        showProgress('Step 3: Shop items rendered', true);
+      } catch (error) {
+        log(`Error rendering shop items: ${error.message}`);
+        showProgress(`Step 3: FAILED - ${error.message}`, false);
+        return;
+      }
+      
+      // Step 4: Check initial state
+      showProgress('Step 4: Checking initial state...', false);
+      try {
+        const initialState = engine.getState();
+        log(`Initial state - Score: ${initialState.score}, Items: ${initialState.items.length}`);
+        showProgress(`Step 4: Initial state - Score: ${initialState.score}, Items: ${initialState.items.length}`, true);
+      } catch (error) {
+        log(`Error checking initial state: ${error.message}`);
+        showProgress(`Step 4: FAILED - ${error.message}`, false);
+        return;
+      }
+      
+      // Step 5: Click first shop item
+      showProgress('Step 5: Clicking first shop item...', false);
+      try {
+        const shopItemsContainer = document.getElementById('shop-items');
+        if (!shopItemsContainer || shopItemsContainer.children.length === 0) {
+          throw new Error('No shop items rendered');
+        }
+        
+        const firstItem = shopItemsContainer.children[0];
+        log(`Clicking first item: ${firstItem.textContent}`);
+        firstItem.click();
+        showProgress('Step 5: First shop item clicked', true);
+      } catch (error) {
+        log(`Error clicking first item: ${error.message}`);
+        showProgress(`Step 5: FAILED - ${error.message}`, false);
+        return;
+      }
+      
+      // Step 6: Check final state
+      showProgress('Step 6: Checking final state...', false);
+      try {
+        // Wait a bit for any async operations
+        await new Promise(resolve => setTimeout(resolve, 100));
+        
+        const finalState = engine.getState();
+        log(`Final state - Score: ${finalState.score}, Items: ${finalState.items.length}`);
+        
+        // Show all items
+        finalState.items.forEach((item, idx) => {
+          log(`  Item ${idx}: Level ${item.level} at (${item.x}, ${item.y})`);
+        });
+        
+        if (finalState.items.length > 0) {
+          showProgress(`Step 6: SUCCESS - Item added to game state`, true);
+          showProgress(`Final result: Score ${finalState.score}, Items ${finalState.items.length}`, true);
+          log('=== TEST SEQUENCE COMPLETED SUCCESSFULLY ===');
+        } else {
+          showProgress('Step 6: FAILED - No items in game state', false);
+          log('=== TEST SEQUENCE FAILED ===');
+        }
+      } catch (error) {
+        log(`Error checking final state: ${error.message}`);
+        showProgress(`Step 6: FAILED - ${error.message}`, false);
+        log('=== TEST SEQUENCE FAILED ===');
+      }
+    });
+    
+    // Render shop items function
+    function renderShopItems() {
+      log('renderShopItems called');
+      const shopItemsContainer = document.getElementById('shop-items');
+      if (!shopItemsContainer) {
+        throw new Error('Shop items container not found');
+      }
+      
+      const shopItems = engine.getShopItems();
+      const state = engine.getState();
+      
+      log(`Rendering ${shopItems.length} shop items with score ${state.score}`);
+      
+      shopItemsContainer.innerHTML = '';
+      
+      shopItems.forEach((item, index) => {
+        log(`Creating button for item ${index}: ${item.emoji} (Level ${item.level}, Price ${item.price})`);
+        const button = document.createElement('button');
+        button.className = 'shop-item';
+        button.innerHTML = `
+          <div class="shop-item-content">
+            <span class="shop-item-emoji">${item.emoji}</span>
+            <span class="shop-item-price">${item.price} pts</span>
+          </div>
+        `;
+        button.dataset.level = item.level;
+        button.dataset.price = item.price;
+        
+        // Disable button if player doesn't have enough points or game is over
+        if (state.score < item.price || state.gameOver || state.won) {
+          button.disabled = true;
+          log(`Item ${index} DISABLED`);
+        } else {
+          log(`Item ${index} ENABLED`);
+        }
+        
+        // Add click event listener with detailed logging
+        button.addEventListener('click', function(e) {
+          log('=== SHOP ITEM CLICK EVENT HANDLER ===');
+          log(`Event type: ${e.type}`);
+          log(`Target: ${e.target.tagName}`);
+          log(`CurrentTarget: ${e.currentTarget.tagName}`);
+          
+          const level = parseInt(this.dataset.level);
+          const price = parseInt(this.dataset.price);
+          
+          log(`Item details - Level: ${level}, Price: ${price}`);
+          log(`Current score: ${engine.getState().score}`);
+          
+          // Check if we can afford the item
+          const canAfford = engine.getState().score >= price;
+          log(`Can afford: ${canAfford}`);
+          
+          if (canAfford) {
+            log(`Calling engine.purchaseCar(${level})...`);
+            const purchaseResult = engine.purchaseCar(level);
+            log(`purchaseCar returned: ${purchaseResult}`);
+            
+            if (purchaseResult) {
+              log('Purchase successful!');
+              const newState = engine.getState();
+              log(`New score: ${newState.score}`);
+              log(`Items count: ${newState.items.length}`);
+            } else {
+              log('Purchase failed in engine');
+            }
+          } else {
+            log('Cannot afford this item');
+          }
+          log('=== END CLICK EVENT HANDLER ===');
+        });
+        
+        shopItemsContainer.appendChild(button);
+        log(`Button ${index} added to container`);
+      });
+      
+      log(`Shop items rendered: ${shopItemsContainer.children.length} buttons`);
+    }
+    
+    log('Complete sequence test page loaded. Click "Run Complete Test Sequence" to begin.');
+    showProgress('Ready to run complete test sequence', true);
+  </script>
+</body>
+</html>

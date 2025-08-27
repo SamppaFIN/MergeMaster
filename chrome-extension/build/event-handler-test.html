@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Event Handler Test</title>
+  <link rel="stylesheet" href="popup.css">
+  <style>
+    body {
+      margin: 20px;
+      font-family: Arial, sans-serif;
+    }
+    
+    #test-container {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    
+    .test-section {
+      margin-bottom: 20px;
+      padding: 15px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+    }
+    
+    button {
+      padding: 8px 16px;
+      background-color: #4285f4;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      margin: 5px;
+    }
+    
+    button:hover {
+      background-color: #3367d6;
+    }
+    
+    .log {
+      background-color: #f5f5f5;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      padding: 10px;
+      margin-top: 10px;
+      font-family: monospace;
+      white-space: pre-wrap;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+    
+    .result {
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+    
+    .success {
+      background-color: #f6ffed;
+      border: 1px solid #b7eb8f;
+      color: #52c41a;
+    }
+    
+    .error {
+      background-color: #fff2f0;
+      border: 1px solid #ffccc7;
+      color: #ff4d4f;
+    }
+    
+    #shop-items {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div id="test-container">
+    <h1>Event Handler Test</h1>
+    
+    <div class="test-section">
+      <h2>Test Controls</h2>
+      <button id="init-engine">1. Initialize Engine</button>
+      <button id="set-score">2. Set Score to 5000</button>
+      <button id="create-shop-items">3. Create Shop Items</button>
+      <button id="test-first-click">4. Test First Item Click</button>
+      <button id="check-state">5. Check Final State</button>
+    </div>
+    
+    <div class="test-section">
+      <h2>Test Results</h2>
+      <div id="test-results"></div>
+    </div>
+    
+    <div class="test-section">
+      <h2>Shop Items</h2>
+      <div id="shop">
+        <div id="shop-items"></div>
+      </div>
+    </div>
+    
+    <div class="test-section">
+      <h2>Detailed Debug Log</h2>
+      <div id="debug-log" class="log">Logs will appear here...</div>
+      <button id="clear-log">Clear Log</button>
+    </div>
+  </div>
+
+  <script src="game/engine.js"></script>
+  <script>
+    // Debug logger
+    const debugLog = document.getElementById('debug-log');
+    const testResults = document.getElementById('test-results');
+    
+    function log(message) {
+      console.log(message);
+      debugLog.textContent += `[${new Date().toISOString().split('T')[1].split('.')[0]}] ${message}\n`;
+      debugLog.scrollTop = debugLog.scrollHeight;
+    }
+    
+    function showResult(message, success) {
+      const resultDiv = document.createElement('div');
+      resultDiv.className = `result ${success ? 'success' : 'error'}`;
+      resultDiv.textContent = message;
+      testResults.appendChild(resultDiv);
+      testResults.scrollTop = testResults.scrollHeight;
+    }
+    
+    function clearLog() {
+      debugLog.textContent = '';
+      testResults.innerHTML = '';
+    }
+    
+    document.getElementById('clear-log').addEventListener('click', clearLog);
+    
+    let engine;
+    
+    // Step 1: Initialize Engine
+    document.getElementById('init-engine').addEventListener('click', () => {
+      log('=== STEP 1: INITIALIZING ENGINE ===');
+      try {
+        engine = new GameEngine();
+        log('Engine initialized successfully');
+        log(`Initial score: ${engine.getState().score}`);
+        showResult('Engine initialized successfully', true);
+      } catch (error) {
+        log(`Error initializing engine: ${error.message}`);
+        showResult(`FAILED: ${error.message}`, false);
+      }
+    });
+    
+    // Step 2: Set Score
+    document.getElementById('set-score').addEventListener('click', () => {
+      if (!engine) {
+        log('Error: Engine not initialized');
+        showResult('FAILED: Engine not initialized', false);
+        return;
+      }
+      
+      log('=== STEP 2: SETTING SCORE ===');
+      engine.state.score = 5000;
+      log(`Score set to: ${engine.getState().score}`);
+      showResult('Score set to 5000', true);
+    });
+    
+    // Step 3: Create Shop Items
+    document.getElementById('create-shop-items').addEventListener('click', () => {
+      if (!engine) {
+        log('Error: Engine not initialized');
+        showResult('FAILED: Engine not initialized', false);
+        return;
+      }
+      
+      log('=== STEP 3: CREATING SHOP ITEMS ===');
+      createShopItems();
+    });
+    
+    // Step 4: Test First Item Click
+    document.getElementById('test-first-click').addEventListener('click', () => {
+      log('=== STEP 4: TESTING FIRST ITEM CLICK ===');
+      
+      const shopItemsContainer = document.getElementById('shop-items');
+      if (!shopItemsContainer || shopItemsContainer.children.length === 0) {
+        log('Error: No shop items found');
+        showResult('FAILED: No shop items found', false);
+        return;
+      }
+      
+      const firstItem = shopItemsContainer.children[0];
+      log(`Clicking first item: ${firstItem.textContent}`);
+      log(`First item dataset:`, firstItem.dataset);
+      log(`First item has click listeners: ${firstItem.onclick ? 'Yes' : 'No'}`);
+      
+      // Add our own event listener to see if it fires
+      firstItem.addEventListener('click', function(e) {
+        log('=== OUR EVENT LISTENER FIRED ===');
+        log(`Event type: ${e.type}`);
+        log(`Target: ${e.target.tagName}`);
+      });
+      
+      // Click the item
+      firstItem.click();
+      log('Click event dispatched');
+      showResult('First item click test completed', true);
+    });
+    
+    // Step 5: Check Final State
+    document.getElementById('check-state').addEventListener('click', () => {
+      if (!engine) {
+        log('Error: Engine not initialized');
+        showResult('FAILED: Engine not initialized', false);
+        return;
+      }
+      
+      log('=== STEP 5: CHECKING FINAL STATE ===');
+      const state = engine.getState();
+      log(`Final state:`);
+      log(`  Score: ${state.score}`);
+      log(`  Items: ${state.items.length}`);
+      log(`  Game over: ${state.gameOver}`);
+      log(`  Won: ${state.won}`);
+      
+      if (state.items.length > 0) {
+        log(`  Items:`);
+        state.items.forEach((item, idx) => {
+          log(`    Item ${idx}: Level ${item.level} at (${item.x}, ${item.y})`);
+        });
+        showResult(`SUCCESS: ${state.items.length} items in game state`, true);
+      } else {
+        log(`  No items in game state`);
+        showResult('WARNING: No items in game state', false);
+      }
+    });
+    
+    // Create shop items function
+    function createShopItems() {
+      log('createShopItems called');
+      const shopItemsContainer = document.getElementById('shop-items');
+      if (!shopItemsContainer) {
+        log('Error: Shop items container not found');
+        showResult('FAILED: Shop items container not found', false);
+        return;
+      }
+      
+      const shopItems = engine.getShopItems();
+      const state = engine.getState();
+      
+      log(`Creating ${shopItems.length} shop items with score ${state.score}`);
+      
+      shopItemsContainer.innerHTML = '';
+      
+      shopItems.forEach((item, index) => {
+        log(`Creating button for item ${index}: ${item.emoji} (Level ${item.level}, Price ${item.price})`);
+        const button = document.createElement('button');
+        button.className = 'shop-item';
+        button.innerHTML = `
+          <div class="shop-item-content">
+            <span class="shop-item-emoji">${item.emoji}</span>
+            <span class="shop-item-price">${item.price} pts</span>
+          </div>
+        `;
+        button.dataset.level = item.level;
+        button.dataset.price = item.price;
+        
+        // Add unique ID for debugging
+        button.id = `shop-item-${index}`;
+        
+        // Disable button if player doesn't have enough points or game is over
+        if (state.score < item.price || state.gameOver || state.won) {
+          button.disabled = true;
+          log(`Item ${index} DISABLED`);
+        } else {
+          log(`Item ${index} ENABLED`);
+        }
+        
+        // Add multiple event listeners to test which ones fire
+        button.addEventListener('click', function(e) {
+          log('=== BUTTON CLICK EVENT LISTENER 1 ===');
+          logEventDetails(e, item);
+        });
+        
+        button.addEventListener('mousedown', function(e) {
+          log('=== BUTTON MOUSEDOWN EVENT ===');
+          log(`MouseDown on item ${item.level}`);
+        });
+        
+        button.onclick = function(e) {
+          log('=== BUTTON ONCLICK PROPERTY ===');
+          logEventDetails(e, item);
+        };
+        
+        // Add inline onclick attribute
+        button.setAttribute('onclick', `log('=== INLINE ONCLICK ATTRIBUTE ===')`);
+        
+        shopItemsContainer.appendChild(button);
+        log(`Button ${index} added to container with ID ${button.id}`);
+      });
+      
+      log(`Shop items created: ${shopItemsContainer.children.length} buttons`);
+      showResult(`Shop items created: ${shopItemsContainer.children.length}`, true);
+    }
+    
+    // Log event details function
+    function logEventDetails(e, item) {
+      log(`Event type: ${e.type}`);
+      log(`Event target: ${e.target.tagName} (${e.target.id})`);
+      log(`Event currentTarget: ${e.currentTarget.tagName} (${e.currentTarget.id})`);
+      log(`Item details - Level: ${item.level}, Price: ${item.price}`);
+      
+      if (engine) {
+        log(`Current score: ${engine.getState().score}`);
+        
+        // Check if we can afford the item
+        const canAfford = engine.getState().score >= item.price;
+        log(`Can afford: ${canAfford}`);
+        
+        if (canAfford) {
+          log(`Calling engine.purchaseCar(${item.level})...`);
+          const purchaseResult = engine.purchaseCar(item.level);
+          log(`purchaseCar returned: ${purchaseResult}`);
+          
+          if (purchaseResult) {
+            log('Purchase successful!');
+            const newState = engine.getState();
+            log(`New score: ${newState.score}`);
+            log(`Items count: ${newState.items.length}`);
+          } else {
+            log('Purchase failed in engine');
+          }
+        } else {
+          log('Cannot afford this item');
+        }
+      }
+    }
+    
+    log('Event handler test page loaded. Click buttons to test.');
+    showResult('Ready to test event handlers', true);
+  </script>
+</body>
+</html>

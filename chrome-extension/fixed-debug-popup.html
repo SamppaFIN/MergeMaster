@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Car Merge Game - Fixed Debug</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div id="game-container">
+    <div id="game-header">
+      <div id="score-display">Score: <span id="score-value">0</span></div>
+      <div id="moves-display">Moves: <span id="moves-value">0</span>/<span id="max-moves-value">30</span></div>
+    </div>
+    
+    <canvas id="game-canvas" width="300" height="300"></canvas>
+    
+    <div id="game-controls">
+      <button id="reset-button">Reset Game</button>
+    </div>
+    
+    <div id="shop">
+      <h3>Shop</h3>
+      <div id="shop-items"></div>
+    </div>
+    
+    <div id="game-status"></div>
+    
+    <div id="debug-info">
+      <h3>Debug Info</h3>
+      <div id="debug-log" style="background: #f5f5f5; border: 1px solid #ddd; padding: 10px; height: 200px; overflow-y: scroll; font-family: monospace; font-size: 12px;">
+        Debug logs will appear here...
+      </div>
+    </div>
+    
+    <div id="high-scores">
+      <h3>High Scores</h3>
+      <ul id="scores-list"></ul>
+    </div>
+    
+    <div id="submit-score" class="hidden">
+      <h3>New High Score!</h3>
+      <input type="text" id="player-name" placeholder="Enter your name" maxlength="15">
+      <button id="submit-score-button">Submit Score</button>
+    </div>
+  </div>
+  
+  <script src="game/engine.js"></script>
+  <script src="game/renderer.js"></script>
+  <script src="fixed-input.js"></script>
+  <script src="game/storage.js"></script>
+  <script src="debug-popup.js"></script>
+  <script>
+    // Additional debug logging to the UI
+    const originalLog = console.log;
+    const originalError = console.error;
+    
+    console.log = function() {
+      originalLog.apply(console, arguments);
+      updateDebugLog('LOG', Array.from(arguments).join(' '));
+    };
+    
+    console.error = function() {
+      originalError.apply(console, arguments);
+      updateDebugLog('ERROR', Array.from(arguments).join(' '));
+    };
+    
+    function updateDebugLog(type, message) {
+      const debugLog = document.getElementById('debug-log');
+      if (debugLog) {
+        const timestamp = new Date().toISOString().split('T')[1].split('.')[0];
+        debugLog.innerHTML += `<div>[${timestamp}] ${type}: ${message}</div>`;
+        debugLog.scrollTop = debugLog.scrollHeight;
+      }
+    }
+  </script>
+</body>
+</html>

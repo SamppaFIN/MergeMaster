@@ -1,0 +1,21 @@
+{
+  "name": "car-merge-game-extension",
+  "version": "1.0.0",
+  "description": "A Chrome extension version of the Car Merge Game with local high score storage",
+  "main": "popup.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build": "node build.js"
+  },
+  "keywords": [
+    "chrome-extension",
+    "game",
+    "merge",
+    "cars",
+    "puzzle"
+  ],
+  "author": "Car Merge Game Team",
+  "license": "MIT",
+  "devDependencies": {
+  }
+}

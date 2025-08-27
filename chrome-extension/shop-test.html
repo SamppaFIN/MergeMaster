@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Shop Functionality Test</title>
+  <link rel="stylesheet" href="popup.css">
+  <style>
+    body {
+      margin: 20px;
+      font-family: Arial, sans-serif;
+    }
+    
+    #test-container {
+      max-width: 400px;
+      margin: 0 auto;
+    }
+    
+    .test-section {
+      margin-bottom: 20px;
+      padding: 15px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+    }
+    
+    button {
+      padding: 8px 16px;
+      background-color: #4285f4;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      margin: 5px;
+    }
+    
+    button:hover {
+      background-color: #3367d6;
+    }
+    
+    .success {
+      color: #34a853;
+      font-weight: bold;
+    }
+    
+    .error {
+      color: #ea4335;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div id="test-container">
+    <h1>Shop Functionality Test</h1>
+    
+    <div class="test-section">
+      <h2>Test Shop Rendering</h2>
+      <p>This test verifies that the shop items are rendered correctly.</p>
+      <button id="test-render">Test Shop Rendering</button>
+      <div id="render-result"></div>
+    </div>
+    
+    <div class="test-section">
+      <h2>Test Purchase Functionality</h2>
+      <p>This test verifies that purchasing items works correctly.</p>
+      <button id="test-purchase">Test Purchase Functionality</button>
+      <div id="purchase-result"></div>
+    </div>
+    
+    <div class="test-section">
+      <h2>Test UI Updates</h2>
+      <p>This test verifies that the UI updates correctly after purchases.</p>
+      <button id="test-ui">Test UI Updates</button>
+      <div id="ui-result"></div>
+    </div>
+    
+    <!-- Hidden elements for testing -->
+    <div id="shop" style="display: none;">
+      <h3>Shop</h3>
+      <div id="shop-items"></div>
+    </div>
+    
+    <div id="score-display" style="display: none;">
+      Score: <span id="score-value">0</span>
+    </div>
+  </div>
+
+  <script>
+    // Mock GameEngine for testing
+    class GameEngine {
+      constructor() {
+        this.state = {
+          score: 1000,
+          gameOver: false,
+          won: false
+        };
+      }
+      
+      getState() {
+        return this.state;
+      }
+      
+      getShopItems() {
+        return [
+          { level: 1, price: 100, emoji: '🚗' },
+          { level: 2, price: 300, emoji: '🚕' },
+          { level: 3, price: 600, emoji: '🚙' },
+          { level: 4, price: 1000, emoji: '🚌' },
+          { level: 5, price: 2000, emoji: '🏎️' }
+        ];
+      }
+      
+      purchaseCar(level) {
+        const shopItems = this.getShopItems();
+        const item = shopItems.find(i => i.level === level);
+        if (item && this.state.score >= item.price) {
+          this.state.score -= item.price;
+          return true;
+        }
+        return false;
+      }
+    }
+    
+    // Mock engine instance
+    const engine = new GameEngine();
+    
+    // Render shop items function (copied from popup.js)
+    function renderShopItems() {
+      const shopItemsContainer = document.getElementById('shop-items');
+      if (!shopItemsContainer) return;
+      
+      const shopItems = engine.getShopItems();
+      const state = engine.getState();
+      
+      shopItemsContainer.innerHTML = '';
+      
+      shopItems.forEach(item => {
+        const button = document.createElement('button');
+        button.className = 'shop-item';
+        button.innerHTML = `
+          <div class="shop-item-content">
+            <span class="shop-item-emoji">${item.emoji}</span>
+            <span class="shop-item-price">${item.price} pts</span>
+          </div>
+        `;
+        
+        // Disable button if player doesn't have enough points or game is over
+        if (state.score < item.price || state.gameOver || state.won) {
+          button.disabled = true;
+          if (state.score < item.price) {
+            button.classList.add('insufficient-funds');
+          }
+        }
+        
+        button.addEventListener('click', () => {
+          if (engine.purchaseCar(item.level)) {
+            // Update UI after purchase
+            updateUI(engine.getState());
+            renderShopItems();
+          }
+        });
+        
+        shopItemsContainer.appendChild(button);
+      });
+    }
+    
+    // Update UI function (simplified version)
+    function updateUI(state) {
+      document.getElementById('score-value').textContent = state.score;
+      renderShopItems();
+    }
+    
+    // Test functions
+    document.getElementById('test-render').addEventListener('click', () => {
+      const resultElement = document.getElementById('render-result');
+      try {
+        renderShopItems();
+        const shopItems = document.getElementById('shop-items');
+        if (shopItems.children.length === 5) {
+          resultElement.innerHTML = '<p class="success">✓ Shop rendering test passed: 5 items rendered</p>';
+        } else {
+          resultElement.innerHTML = `<p class="error">✗ Shop rendering test failed: Expected 5 items, got ${shopItems.children.length}</p>`;
+        }
+      } catch (error) {
+        resultElement.innerHTML = `<p class="error">✗ Shop rendering test failed: ${error.message}</p>`;
+      }
+    });
+    
+    document.getElementById('test-purchase').addEventListener('click', () => {
+      const resultElement = document.getElementById('purchase-result');
+      try {
+        const initialState = engine.getState();
+        const initialScore = initialState.score;
+        
+        // Try to purchase an item
+        const success = engine.purchaseCar(1);
+        
+        if (success) {
+          const newState = engine.getState();
+          if (newState.score === initialScore - 100) {
+            resultElement.innerHTML = '<p class="success">✓ Purchase functionality test passed</p>';
+          } else {
+            resultElement.innerHTML = '<p class="error">✗ Purchase functionality test failed: Score not updated correctly</p>';
+          }
+        } else {
+          resultElement.innerHTML = '<p class="error">✗ Purchase functionality test failed: Purchase unsuccessful</p>';
+        }
+      } catch (error) {
+        resultElement.innerHTML = `<p class="error">✗ Purchase functionality test failed: ${error.message}</p>`;
+      }
+    });
+    
+    document.getElementById('test-ui').addEventListener('click', () => {
+      const resultElement = document.getElementById('ui-result');
+      try {
+        // Update UI with current state
+        updateUI(engine.getState());
+        
+        const scoreElement = document.getElementById('score-value');
+        if (scoreElement && scoreElement.textContent !== '0') {
+          resultElement.innerHTML = '<p class="success">✓ UI update test passed</p>';
+        } else {
+          resultElement.innerHTML = '<p class="error">✗ UI update test failed: Score not displayed</p>';
+        }
+      } catch (error) {
+        resultElement.innerHTML = `<p class="error">✗ UI update test failed: ${error.message}</p>`;
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Direct Engine Test</title>
+  <style>
+    body {
+      margin: 20px;
+      font-family: Arial, sans-serif;
+    }
+    
+    #test-container {
+      max-width: 500px;
+      margin: 0 auto;
+    }
+    
+    .test-section {
+      margin-bottom: 20px;
+      padding: 15px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+    }
+    
+    button {
+      padding: 8px 16px;
+      background-color: #4285f4;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      margin: 5px;
+    }
+    
+    button:hover {
+      background-color: #3367d6;
+    }
+    
+    .log {
+      background-color: #f5f5f5;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      padding: 10px;
+      margin-top: 10px;
+      font-family: monospace;
+      white-space: pre-wrap;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+  <div id="test-container">
+    <h1>Direct Engine Test</h1>
+    
+    <div class="test-section">
+      <h2>Engine Test Controls</h2>
+      <button id="init-engine">1. Initialize Engine</button>
+      <button id="set-high-score">2. Set Score to 5000</button>
+      <button id="test-purchase">3. Test Purchase Car Level 1</button>
+      <button id="check-state">4. Check Final State</button>
+    </div>
+    
+    <div class="test-section">
+      <h2>Debug Log</h2>
+      <div id="debug-log" class="log">Logs will appear here...</div>
+      <button id="clear-log">Clear Log</button>
+    </div>
+  </div>
+
+  <script src="game/engine.js"></script>
+  <script>
+    // Debug logger
+    const debugLog = document.getElementById('debug-log');
+    
+    function log(message) {
+      console.log(message);
+      debugLog.textContent += `[${new Date().toISOString().split('T')[1].split('.')[0]}] ${message}\n`;
+      debugLog.scrollTop = debugLog.scrollHeight;
+    }
+    
+    function clearLog() {
+      debugLog.textContent = '';
+    }
+    
+    document.getElementById('clear-log').addEventListener('click', clearLog);
+    
+    let engine;
+    
+    // Step 1: Initialize Engine
+    document.getElementById('init-engine').addEventListener('click', () => {
+      log('Step 1: Initializing engine...');
+      try {
+        engine = new GameEngine();
+        log('Engine initialized successfully');
+        log(`Initial state - Score: ${engine.getState().score}, Items: ${engine.getState().items.length}`);
+      } catch (error) {
+        log(`Error initializing engine: ${error.message}`);
+      }
+    });
+    
+    // Step 2: Set High Score
+    document.getElementById('set-high-score').addEventListener('click', () => {
+      if (!engine) {
+        log('Error: Engine not initialized');
+        return;
+      }
+      
+      log('Step 2: Setting score to 5000...');
+      engine.state.score = 5000;
+      log(`Score set to: ${engine.getState().score}`);
+    });
+    
+    // Step 3: Test Purchase
+    document.getElementById('test-purchase').addEventListener('click', () => {
+      if (!engine) {
+        log('Error: Engine not initialized');
+        return;
+      }
+      
+      log('Step 3: Testing purchaseCar(1)...');
+      log(`State before purchase - Score: ${engine.getState().score}, Items: ${engine.getState().items.length}`);
+      
+      // Call purchaseCar directly
+      const result = engine.purchaseCar(1);
+      log(`purchaseCar(1) returned: ${result}`);
+      
+      log(`State after purchase - Score: ${engine.getState().score}, Items: ${engine.getState().items.length}`);
+      
+      // Show all items
+      const state = engine.getState();
+      state.items.forEach((item, idx) => {
+        log(`  Item ${idx}: Level ${item.level} at (${item.x}, ${item.y})`);
+      });
+    });
+    
+    // Step 4: Check Final State
+    document.getElementById('check-state').addEventListener('click', () => {
+      if (!engine) {
+        log('Error: Engine not initialized');
+        return;
+      }
+      
+      const state = engine.getState();
+      log('=== FINAL ENGINE STATE ===');
+      log(`Score: ${state.score}`);
+      log(`Items count: ${state.items.length}`);
+      log(`Game over: ${state.gameOver}`);
+      log(`Won: ${state.won}`);
+      
+      log('Items:');
+      state.items.forEach((item, idx) => {
+        log(`  Item ${idx}: Level ${item.level} at (${item.x}, ${item.y})`);
+      });
+      log('=== END STATE ===');
+    });
+    
+    log('Direct engine test page loaded. Click buttons in order to test.');
+  </script>
+</body>
+</html>
